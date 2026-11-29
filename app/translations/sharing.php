@@ -200,11 +200,23 @@ return json_decode(<<<'JSON'
     "it": "Consulta i contenuti senza registrazione o avvia un quiz in classe. Gli studenti partecipano tramite link o codice QR, senza nome né account. Le risposte anonime sono temporanee e non diventano voti.",
     "es": "Consulte el contenido sin registrarse o dirija un cuestionario en clase. El alumnado accede mediante enlace o código QR, sin nombre ni cuenta. Las respuestas anónimas son temporales y no se convierten en notas."
   },
-  "Comment souhaitez-vous utiliser ce contenu ?": {
-    "en": "How would you like to use this content?",
-    "de": "Wie möchten Sie diesen Inhalt verwenden?",
-    "it": "Come desideri usare questo contenuto?",
-    "es": "¿Cómo desea utilizar este contenido?"
+  "Comment utiliser ce contenu ?": {
+    "en": "How can this content be used?",
+    "de": "Wie kann dieser Inhalt verwendet werden?",
+    "it": "Come usare questo contenuto?",
+    "es": "¿Cómo utilizar este contenido?"
+  },
+  "C'est d'accord": {
+    "en": "OK",
+    "de": "Einverstanden",
+    "it": "D'accordo",
+    "es": "De acuerdo"
+  },
+  "Retour": {
+    "en": "Back",
+    "de": "Zurück",
+    "it": "Indietro",
+    "es": "Volver"
   },
   "Choisir ce mode": {
     "en": "Choose this mode",
@@ -691,6 +703,12 @@ return json_decode(<<<'JSON'
     "de": "Sehen Sie sich den Inhalt ohne Registrierung an oder führen Sie ein Quiz durch, an dem die Lernenden frei per Link oder QR-Code teilnehmen, ohne Namen oder Konto.",
     "it": "Consulta il contenuto senza registrarti o conduci un quiz a cui gli alunni possono partecipare liberamente tramite link o codice QR, senza nome né account.",
     "es": "Consulta el contenido sin registrarte o dirige un cuestionario al que el alumnado pueda unirse libremente mediante un enlace o código QR, sin nombre ni cuenta."
+  },
+  "Consultez le contenu sans inscription, librement, sans nom ni compte.": {
+    "en": "View the content freely, without registering, giving your name or creating an account.",
+    "de": "Sehen Sie sich den Inhalt frei an, ohne Registrierung, Namen oder Konto.",
+    "it": "Consulta il contenuto liberamente, senza registrazione, nome né account.",
+    "es": "Consulta el contenido libremente, sin registro, nombre ni cuenta."
   },
   "Les réponses sont temporaires, restent anonymes et ne deviennent pas des notes.": {
     "en": "Answers are temporary, remain anonymous and do not become grades.",

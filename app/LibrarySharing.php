@@ -6,13 +6,23 @@ function library_share_modes(): array
     return ['shared'=>'Contenu partagé','copy'=>'Copie indépendante','external'=>'Utilisation externe'];
 }
 
-function library_share_description(string $mode): string
+function library_share_description(string $mode,bool $hasQuiz=true): string
 {
     return match($mode){
         'shared'=>'Les collègues connectés à cette plateforme utilisent la même page. Les modifications du contenu sont communes à tous les parcours qui l’utilisent.',
         'copy'=>'Chaque collègue récupère sa propre copie. Les modifications ultérieures restent indépendantes. Un fichier JSON permet aussi de la transférer vers une autre installation liike.',
-        default=>'Consultez le contenu sans inscription ou animez un QCM où les apprenants rejoignent la séance par lien ou QR code, librement, sans nom ni compte.',
+        default=>$hasQuiz
+            ?'Consultez le contenu sans inscription ou animez un QCM où les apprenants rejoignent la séance par lien ou QR code, librement, sans nom ni compte.'
+            :'Consultez le contenu sans inscription, librement, sans nom ni compte.',
     };
+}
+
+function library_share_has_quiz(array $blocks): bool
+{
+    foreach($blocks as $block){
+        if($block['type']==='markdown'&&Qcm::hasValidQuiz((string)$block['body']))return true;
+    }
+    return false;
 }
 
 function library_share_settings(PDO $pdo,int $pageId): array

@@ -109,16 +109,21 @@ function library_share_http(): never
             redirect('page-edit',['id'=>$pageId]);
         }catch(InvalidArgumentException|TransferException|DomainException $exception){$error=$exception->getMessage();http_response_code(400);}
     }
+    $singleMode=count($visibleModes)===1;
+    // Reuse the same blocks for the introduction and external rendering; no quiz state is loaded.
+    $blocks=($mode==='external'||($mode===''&&in_array('external',$visibleModes,true)))
+        ?all('SELECT * FROM page_blocks WHERE page_id=? ORDER BY position,id',[$share['page_id']]):[];
+    $hasQuiz=library_share_has_quiz($blocks);
     library_share_page_start($share['title']);
     ?><h1><?=e($share['title'])?></h1><p><?=e($share['summary'])?></p><p class="text-secondary"><?=e(t('Partagé par :name',['name'=>$share['owner_name']]))?> · <?=(int)$share['estimated_minutes']?> min</p>
     <?php if($error): ?><p class="alert alert-danger"><?=e(t($error))?></p><?php endif; ?>
-    <?php if($mode===''): ?><h2><?=e(t($isTeacher?'Comment souhaitez-vous utiliser ce contenu ?':'Utilisation anonyme'))?></h2><div class="d-grid gap-3"><?php foreach($visibleModes as $choice): ?><article class="border rounded p-3"><h3><?=e(t(library_share_modes()[$choice]))?></h3><p><?=e(t(library_share_description($choice)))?></p><a class="button primary btn btn-dark" href="<?=e(route('shared-content',['share'=>$token,'mode'=>$choice]))?>"><?=e(t($isTeacher?'Choisir ce mode':'Compris'))?></a></article><?php endforeach; ?></div><?php
+    <?php if($mode===''): ?><h2><?=e(t($isTeacher?'Comment utiliser ce contenu ?':'Utilisation anonyme'))?></h2><div class="d-grid gap-3"><?php foreach($visibleModes as $choice): ?><article class="border rounded p-3"><h3><?=e(t(library_share_modes()[$choice]))?></h3><p><?=e(t(library_share_description($choice,$hasQuiz)))?></p><a class="button primary btn btn-dark" href="<?=e(route('shared-content',['share'=>$token,'mode'=>$choice]))?>"><?=e(t($singleMode?"C'est d'accord":'Choisir ce mode'))?></a></article><?php endforeach; ?></div><?php
         if(!$visibleModes): echo '<p>'.e(t('Ce contenu n’est pas disponible en utilisation anonyme.')).'</p>'; endif;
         if(!$user&&array_intersect(['shared','copy'],$share['modes'])): echo '<p class="mt-3"><a href="'.e(route('login')).'">'.e(t('Se connecter pour récupérer ce contenu')).'</a></p>'; endif;
-    else: if($isTeacher): ?><p><a href="<?=e(route('shared-content',['share'=>$token]))?>">← <?=e(t('Choisir un autre mode'))?></a></p><?php endif; ?><div class="alert alert-info"><?=e(t($mode==='external'?'Les réponses sont temporaires, restent anonymes et ne deviennent pas des notes.':library_share_description($mode)))?></div><?php
+    else: ?><p><a href="<?=e(route('shared-content',['share'=>$token]))?>">← <?=e(t($singleMode?'Retour':'Choisir un autre mode'))?></a></p><?php
+        if($mode!=='external'||$hasQuiz): ?><div class="alert alert-info"><?=e(t($mode==='external'?'Les réponses sont temporaires, restent anonymes et ne deviennent pas des notes.':library_share_description($mode)))?></div><?php endif;
         if(!$user){$_SESSION['pending_library_share']=$token;$_SESSION['pending_library_mode']=$mode;}
         if($mode==='external'){
-            $blocks=all('SELECT * FROM page_blocks WHERE page_id=? ORDER BY position,id',[$share['page_id']]);
             $adaptiveRendered=false;
             foreach($blocks as $block){
                 echo '<section class="content-block type-'.e($block['type']).'">';
