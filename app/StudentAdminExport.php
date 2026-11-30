@@ -49,7 +49,7 @@ function student_admin_export_markdown(array $data,bool $includeHistory=true): s
 function student_admin_export_entry_markdown(array $entry,int $studentId): string
 {
     $plain=static fn(string $text):string=>document_markdown_text($text);
-    $lines=['**'.t(StudentAdminHistory::KINDS[$entry['kind']]??'Message').'** '.$plain(t('créé par :name, le :date',['name'=>$entry['author_name']?:t('Enseignant'),'date'=>student_history_date($entry['created_at'])])).'  '];
+    $lines=['**'.t(StudentAdminHistory::KINDS[$entry['kind']]??'Message').'** '.$plain(student_history_byline($entry)).'  '];
     $others=StudentAdminHistory::otherParticipants($entry,$studentId);
     if($others)$lines[]='**'.t('Autres participants').'** : '.$plain(implode(', ',array_column($others,'name'))).'  ';
     $subject=($entry['course_title']!==''?$entry['course_title'].' / ':'').$entry['title'];

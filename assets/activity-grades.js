@@ -77,8 +77,8 @@
       });
     });
     row.querySelector('[data-grade-clear]')?.addEventListener('click', () => {
-      if (saving || row.querySelector('[data-grade-score]').disabled) return;
-      setScore(row, ''); clearStatus();
+      if (saving) return;
+      setScore(row, ''); row.querySelector('[data-grade-note]').value = ''; clearStatus();
     });
   });
   form.querySelectorAll('[data-grade-all]').forEach(button => {

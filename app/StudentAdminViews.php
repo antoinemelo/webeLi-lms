@@ -8,6 +8,15 @@ function student_history_date(?string $value,string $format='d/m/Y H:i'): string
     return (new DateTimeImmutable($value,new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Zurich'))->format($format);
 }
 
+function student_history_byline(array $entry): string
+{
+    $followup=$entry['source']==='followup';
+    return t($followup?'du :date, renseigné par :name':'créé par :name, le :date',[
+        'name'=>$entry['author_name']?:t('Enseignant'),
+        'date'=>student_history_date($entry[$followup?'occurred_at':'created_at']),
+    ]);
+}
+
 function render_student_admin_panel(array $student): void
 {
     $id=(int)$student['id'];
@@ -34,7 +43,7 @@ function render_student_history(array $history): void
         $isNote=$entry['source']==='followup';
         $participants=implode(', ',array_column(StudentAdminHistory::otherParticipants($entry,$studentId),'name'));
         ?><article class="student-history-entry" data-history-source="<?=e($entry['source'])?>" data-history-id="<?=(int)$entry['id']?>">
-        <header><p class="student-history-byline"><strong><?=e(t(StudentAdminHistory::KINDS[$entry['kind']]??'Message'))?></strong> <span><?=e(t('créé par :name, le :date',['name'=>$entry['author_name']?:t('Enseignant'),'date'=>student_history_date($entry['created_at'])]))?></span></p>
+        <header><p class="student-history-byline"><strong><?=e(t(StudentAdminHistory::KINDS[$entry['kind']]??'Message'))?></strong> <span><?=e(student_history_byline($entry))?></span></p>
         <?php if($entry['editable']): $edit=['id'=>(int)$entry['id'],'revision'=>(int)$entry['revision'],'kind'=>$entry['kind'],'course_id'=>$entry['course_id']??0,'occurred_at'=>student_history_date($entry['occurred_at'],'Y-m-d\TH:i'),'title'=>$entry['title'],'body'=>$entry['body'],'students'=>array_map('intval',array_column($entry['participants'],'id'))]; ?>
           <div class="student-history-entry-actions"><button type="button" class="btn btn-sm btn-outline-secondary" data-edit-followup="<?=e(json_encode($edit,JSON_UNESCAPED_UNICODE))?>" aria-label="<?=e(t('Modifier le suivi'))?>"><i class="bi bi-pencil"></i></button><button type="button" class="btn btn-sm btn-outline-danger" data-delete-followup="<?=(int)$entry['id']?>" data-revision="<?=(int)$entry['revision']?>" aria-label="<?=e(t('Supprimer le suivi'))?>"><i class="bi bi-trash3"></i></button></div>
         <?php endif; ?></header>

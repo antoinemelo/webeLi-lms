@@ -100,12 +100,13 @@ function view_activity_grades(): void
               <label class="activity-grade-option"><input type="radio" name="grade_level_<?=$enrollment?>" data-grade-choice value="<?=$level?>" <?=$grade['score']!==null&&(int)$grade['score']===$level?'checked':''?> <?=$grade['can_grade']?'':'disabled'?>><span><?=e($binary?self_evaluation_answer($item,$level):(string)$level)?></span></label>
             <?php endforeach; ?>
             </div>
-            <button type="button" class="activity-grade-clear" data-grade-clear <?=$grade['can_grade']?'':'disabled'?> aria-label="<?=e(t('Effacer la réponse enseignante').' · '.progress_report_name($student))?>"><?=e(t('Effacer'))?></button>
           </fieldset>
         <?php endif; ?></td>
         <td data-label="<?=e(t('QCM /10'))?>"><?php foreach($student['quizzes'] as $quiz): $attempt=$quiz['attempt'];$quizScore=$attempt?(!empty($attempt['adaptive'])?(float)$attempt['score_percent']/10:10*(int)$attempt['correct_questions']/max(1,(int)$attempt['total_questions'])):null; ?><div><strong data-grade-quiz-score="<?=e($quizScore===null?'':(string)$quizScore)?>"><?=e(progress_pdf_score($quizScore,'10'))?></strong><small><?=e($quiz['title'])?><?php if($attempt): ?> · <?=e(progress_pdf_date($attempt['answered_at'],true))?><?php endif; ?></small></div><?php endforeach; if(!$student['quizzes'])echo '-'; ?></td>
-        <td data-label="<?=e(t('Note / Commentaire'))?>"><textarea class="form-control" rows="2" maxlength="5000" data-grade-note aria-label="<?=e(t('Note / Commentaire').' · '.progress_report_name($student))?>"><?=e($student['teacher_note']??'')?></textarea><?php foreach($student['works'] as $work): ?><details><summary><?=e($work['title'])?></summary><?php if($work['url']): ?><a href="<?=e($work['url'])?>" target="_blank" rel="noopener noreferrer"><?=e(t('Ouvrir'))?></a><?php endif; ?><div><?=nl2br(e($work['body']))?></div></details><?php endforeach; ?></td></tr>
+        <td data-label="<?=e(t('Note / Commentaire'))?>"><textarea class="form-control" rows="2" maxlength="5000" data-grade-note aria-label="<?=e(t('Note / Commentaire').' · '.progress_report_name($student))?>"><?=e($student['teacher_note']??'')?></textarea>
+          <?php if(!$evaluation): ?><button type="button" class="activity-grade-clear" data-grade-clear aria-label="<?=e(t('Effacer le résultat et le commentaire').' · '.progress_report_name($student))?>"><?=e(t('Effacer'))?></button><?php endif; ?>
+          <?php foreach($student['works'] as $work): ?><details><summary><?=e($work['title'])?></summary><?php if($work['url']): ?><a href="<?=e($work['url'])?>" target="_blank" rel="noopener noreferrer"><?=e(t('Ouvrir'))?></a><?php endif; ?><div><?=nl2br(e($work['body']))?></div></details><?php endforeach; ?></td></tr>
       <?php endforeach; ?></tbody></table></div><?php endif; ?>
       <p data-grade-status role="status" aria-live="polite"></p><div class="activity-grades-actions"><button type="submit" class="button primary" <?=$data['students']?'':'disabled'?>><i class="bi bi-check-lg" aria-hidden="true"></i> <?=e(t('Enregistrer'))?></button><a class="button secondary" href="<?=e($return)?>"><?=e(t('Fermer'))?></a></div>
-    </form><script src="assets/activity-grades.js?v=3" defer></script><?php
+    </form><script src="assets/activity-grades.js?v=4" defer></script><?php
 }

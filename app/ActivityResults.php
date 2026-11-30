@@ -82,8 +82,10 @@ function activity_results_pdf(array $data): string
         $scoreWidth=$data['work_count']?21:28;
         $columns=[[t('Apprenant'),28],[t('Réalisation'),16],[$gradeTitle,$scoreWidth,'center'],[t('QCM /10'),$scoreWidth,'center']];
         if($data['work_count'])$columns[]=[t('Travaux rendus'),14];
-        $body.='<table style="font-size:8pt">'.progress_pdf_table_head($columns).'<tbody>';
+        $tableStart='<table style="font-size:8pt">'.progress_pdf_table_head($columns).'<tbody>';
+        $tableOpen=false;
         foreach($students as $student){
+            if(!$tableOpen){$body.=$tableStart;$tableOpen=true;}
             $body.='<tr><td><strong>'.e(progress_report_name($student)).'</strong><br><span style="font-size:7pt;color:#706e80">'.e(progress_report_contact($student)).'</span></td><td>'.e(t($student['state']));
             $date=$student['completed_at']?:$student['teacher_validated_at'];
             if($date)$body.='<br><span style="font-size:7pt;color:#706e80">'.e(progress_pdf_date($date,true)).'</span>';
@@ -101,21 +103,30 @@ function activity_results_pdf(array $data): string
             $body.=($quizzes?implode('<br><br>',$quizzes):'-').'</td>';
             if($data['work_count'])$body.='<td>'.count($student['works']).' / '.$data['work_count'].'</td>';
             $body.='</tr>';
+            $notes=array_filter(['Apprenant'=>trim((string)$student['student_note']),'Enseignant'=>trim((string)$student['teacher_note'])],static fn(string $note):bool=>$note!=='');
+            if($notes){
+                // Keep comments outside table cells so long feedback can span pages at a readable size.
+                $body.='</tbody></table>';$tableOpen=false;
+                $text=implode("\n",$notes);$short=mb_strlen($text)<1200&&substr_count($text,"\n")<10;
+                $body.='<div style="padding:2mm 3mm;margin:0 0 3mm;background-color:#f7f6fb;'.($short?'page-break-inside:avoid;':'').'">';
+                $body.='<h3 style="font-size:8pt;margin:0 0 1mm;page-break-after:avoid">'.e(t('Commentaires').' · '.progress_report_name($student)).'</h3>';
+                foreach($notes as $label=>$note)$body.='<p style="font-size:7.5pt;line-height:1.3;margin:.5mm 0"><strong>'.e(t($label)).' :</strong> '.nl2br(e($note)).'</p>';
+                $body.='</div>';
+            }
         }
-        $body.='</tbody></table><p class="muted" style="font-size:7pt">'.e(t('Les QCM affichent uniquement leur dernier résultat, ramené sur 10.')).' · - : '.e(t('Aucun résultat')).'</p>';
+        if($tableOpen)$body.='</tbody></table>';
+        $body.='<p class="muted" style="font-size:7pt">'.e(t('Les QCM affichent uniquement leur dernier résultat, ramené sur 10.')).' · - : '.e(t('Aucun résultat')).'</p>';
     }
     $details=false;
     foreach($students as $student){
-        $teacherNote=trim((string)$student['teacher_note']);$studentNote=trim((string)$student['student_note']);
-        if(!$student['works']&&$teacherNote===''&&$studentNote==='')continue;
-        if(!$details){$body.='<pagebreak /><h1>'.e(t('Travaux rendus et commentaires')).'</h1><p class="muted">'.e($item['title']).'</p>';$details=true;}
+        if(!$student['works'])continue;
+        if(!$details){$body.='<pagebreak /><h1>'.e(t('Travaux rendus')).'</h1><p class="muted">'.e($item['title']).'</p>';$details=true;}
         $body.='<h2 style="page-break-after:avoid">'.e(progress_report_name($student)).'</h2>';
         foreach($student['works'] as $work){
             $body.='<h3 style="page-break-after:avoid">'.e($work['title']).' <span class="muted" style="font-size:8pt">· '.e(progress_pdf_date($work['submitted_at'],true)).'</span></h3>';
             if($work['body']!=='')$body.='<p>'.nl2br(e($work['body'])).'</p>';
             if($work['url']!==''&&WorkSubmission::validUrl($work['url']))$body.='<p style="word-wrap:break-word"><a href="'.e($work['url']).'">'.e($work['url']).'</a></p>';
         }
-        foreach(['Apprenant'=>$studentNote,'Enseignant'=>$teacherNote] as $label=>$note)if($note!=='')$body.='<p style="font-size:8pt"><strong>'.e(t($label)).' :</strong> '.nl2br(e($note)).'</p>';
     }
     return pdf_document(t('Résultats de l’activité').' · '.$item['title'],$body);
 }
