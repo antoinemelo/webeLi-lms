@@ -1017,17 +1017,25 @@ h1{font-size:2.25rem}
 .activity-grades-table{overflow-x:auto;border:1px solid var(--line);border-radius:1rem;background:#fff}
 .activity-grades-table table{width:100%;min-width:900px;border-collapse:collapse}
 .activity-grades-table th{font-size:.8rem;background:var(--purple-soft);text-align:left}
+.activity-grades-table th button{display:flex;align-items:center;justify-content:space-between;gap:.4rem;min-height:2.75rem;width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;text-align:left}
+.activity-grades-table th i{flex-shrink:0;color:var(--muted);font-size:.85rem}
+.activity-grades-table th[aria-sort] i{color:var(--purple)}
+.activity-grades-table th button:focus-visible{outline:2px solid var(--purple);outline-offset:4px;border-radius:.2rem}
+.activity-grades-sort{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin:0 0 1rem}
+.activity-grades-sort label{font-size:.85rem;font-weight:700}
+.activity-grades-sort select{width:auto;max-width:100%;min-width:10rem}
+.activity-grades-sort .button{gap:.4rem;font-size:.85rem}
+@media(max-width:700px){.activity-grades-sort label{width:100%}.activity-grades-sort select{flex:1;min-width:0}}
 .activity-grades-table th,.activity-grades-table td{padding:1rem;vertical-align:top;border-bottom:1px solid var(--line)}
 .activity-grades-table td:first-child{width:22%}.activity-grades-table td:nth-child(2){width:13%}.activity-grades-table td:nth-child(3){width:16%}.activity-grades-table td:nth-child(4){width:17%}.activity-grades-table td:last-child{width:32%}
 .activity-grades-table small{display:block;color:var(--muted);font-size:.76rem;margin-top:.25rem;overflow-wrap:anywhere}
 .activity-grades-table input[data-grade-score]{max-width:7rem}.activity-grades-table .check{font-size:.78rem}
-.activity-grades-table textarea{min-height:6rem;font-size:1rem}.activity-grades-table details{margin-top:.5rem;font-size:.85rem}
+.activity-grades-table textarea{min-height:3.875rem;font-size:1rem;resize:vertical}.activity-grades-table details{margin-top:.5rem;font-size:.85rem}
 .activity-grades-actions{display:flex;gap:.75rem;position:sticky;bottom:1rem;z-index:5;padding:1rem 0;background:var(--page,#f7f7fb)}
 @media(max-width:700px){.activity-grades-table{overflow:visible;border:0;background:transparent}.activity-grades-table table,.activity-grades-table tbody,.activity-grades-table tr,.activity-grades-table td{display:block;min-width:0!important;width:100%!important}.activity-grades-table thead{display:none}.activity-grades-table tr{border:1px solid var(--line);border-radius:1rem;background:white;overflow:hidden;margin-bottom:1rem}.activity-grades-table td{padding:.8rem 1rem}.activity-grades-table td:last-child{border:0}.activity-grades-table td[data-label]:before{content:attr(data-label);display:block;font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:.4rem}.activity-grades-table input{font-size:1rem}.activity-grades-actions{bottom:calc(4.5rem + env(safe-area-inset-bottom));padding:.75rem}.activity-grades-actions>.button{flex:1;justify-content:center}}
 
 .activity-grades-actions>.button,[data-activity-grades] [data-grade-all]{display:inline-flex;align-items:center;gap:.45rem}
 .activity-grade-picker{min-width:0;margin:.6rem 0 0;padding:0;border:0}
-.activity-grade-picker legend{float:none;width:auto;margin:0 0 .35rem;font-size:.8rem}
 .activity-grade-options{display:flex;flex-wrap:wrap;gap:.4rem}
 .activity-grade-option{display:flex;align-items:center;justify-content:center;gap:.45rem;flex:1 0 auto;min-width:3.6rem;min-height:2.75rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
 .activity-grade-option input{appearance:none;display:grid;place-items:center;flex:0 0 1.125rem;width:1.125rem;height:1.125rem;margin:0;border:1.5px solid #9691aa;border-radius:50%;background:#fff;color:var(--purple);cursor:inherit}
@@ -1040,6 +1048,14 @@ h1{font-size:2.25rem}
 .activity-grade-option input:focus-visible{outline:0}
 .activity-grade-option:has(input:disabled){opacity:.5;cursor:default;box-shadow:none}
 @media(hover:hover){.activity-grade-option:has(input:enabled):hover{border-color:var(--purple);background:var(--purple-soft)}}
-@media(forced-colors:active){.activity-grade-option input{appearance:auto}.activity-grade-option input::before{display:none}.activity-grade-option:has(input:checked){border-color:Highlight}.activity-grade-option:has(input:focus-visible){outline-color:Highlight}}
+.activity-grade-options.is-binary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.is-binary .activity-grade-option{--answer-accent:#246b4a;--answer-fill:#edf8f1;--answer-line:#c6e5d1;min-width:0;padding:.4rem .35rem;gap:.3rem;border-color:var(--answer-line);background:var(--answer-fill);color:var(--answer-accent)}
+.is-binary .activity-grade-option:has(input[value="0"]){--answer-accent:#a03642;--answer-fill:#fff0f1;--answer-line:#f0cbd0}
+.is-binary .activity-grade-option span{font-size:.85rem;white-space:nowrap}
+.is-binary .activity-grade-option input{flex-basis:1rem;width:1rem;height:1rem;color:var(--answer-accent);border-color:var(--answer-accent)}
+.is-binary .activity-grade-option:has(input:checked){border-color:var(--answer-accent);background:var(--answer-fill);color:var(--answer-accent);box-shadow:inset 0 0 0 1px var(--answer-accent)}
+.is-binary .activity-grade-option:has(input:focus-visible){outline-color:var(--answer-accent)}
+@media(hover:hover){.is-binary .activity-grade-option:has(input:enabled):hover{border-color:var(--answer-accent);background:var(--answer-fill)}}
+@media(forced-colors:active){.activity-grade-option input{appearance:auto}.activity-grade-option input::before{display:none}.activity-grade-options .activity-grade-option:has(input:checked){border-color:Highlight}.activity-grade-options .activity-grade-option:has(input:focus-visible){outline-color:Highlight}}
 .activity-grade-clear{min-height:2.75rem;padding:.35rem 0;border:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:.2em}
 .activity-grade-clear:disabled{opacity:.5;cursor:default}
