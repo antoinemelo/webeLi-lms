@@ -1049,13 +1049,14 @@ h1{font-size:2.25rem}
 .activity-grade-option:has(input:disabled){opacity:.5;cursor:default;box-shadow:none}
 @media(hover:hover){.activity-grade-option:has(input:enabled):hover{border-color:var(--purple);background:var(--purple-soft)}}
 .activity-grade-options.is-binary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
-.is-binary .activity-grade-option{--answer-accent:#246b4a;--answer-fill:#edf8f1;--answer-line:#c6e5d1;min-width:0;padding:.4rem .35rem;gap:.3rem;border-color:var(--answer-line);background:var(--answer-fill);color:var(--answer-accent)}
-.is-binary .activity-grade-option:has(input[value="0"]){--answer-accent:#a03642;--answer-fill:#fff0f1;--answer-line:#f0cbd0}
+.is-binary .activity-grade-option{--answer-accent:#246b4a;--answer-fill:#edf8f1;min-width:0;padding:.4rem .35rem;gap:.3rem;border-color:#dedde4;background:#f5f5f7;color:#656371}
+.is-binary .activity-grade-option:has(input[value="0"]){--answer-accent:#a03642;--answer-fill:#fff0f1}
 .is-binary .activity-grade-option span{font-size:.85rem;white-space:nowrap}
-.is-binary .activity-grade-option input{flex-basis:1rem;width:1rem;height:1rem;color:var(--answer-accent);border-color:var(--answer-accent)}
+.is-binary .activity-grade-option input{flex-basis:1rem;width:1rem;height:1rem;color:#656371;border-color:#9691aa}
+.is-binary .activity-grade-option input:checked{color:var(--answer-accent);border-color:var(--answer-accent)}
 .is-binary .activity-grade-option:has(input:checked){border-color:var(--answer-accent);background:var(--answer-fill);color:var(--answer-accent);box-shadow:inset 0 0 0 1px var(--answer-accent)}
-.is-binary .activity-grade-option:has(input:focus-visible){outline-color:var(--answer-accent)}
-@media(hover:hover){.is-binary .activity-grade-option:has(input:enabled):hover{border-color:var(--answer-accent);background:var(--answer-fill)}}
+.is-binary .activity-grade-option:has(input:focus-visible){outline-color:#8a8795}
+@media(hover:hover){.is-binary .activity-grade-option:has(input:enabled:not(:checked)):hover{border-color:#aaa7b5;background:#eeeef2}}
 @media(forced-colors:active){.activity-grade-option input{appearance:auto}.activity-grade-option input::before{display:none}.activity-grade-options .activity-grade-option:has(input:checked){border-color:Highlight}.activity-grade-options .activity-grade-option:has(input:focus-visible){outline-color:Highlight}}
 .activity-grade-clear{min-height:2.75rem;padding:.35rem 0;border:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:.2em}
 .activity-grade-clear:disabled{opacity:.5;cursor:default}
