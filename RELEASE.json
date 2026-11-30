@@ -9,7 +9,7 @@
     ".gitignore": "861e5d8f43ba9ae1821f0811b3c40bbd7975051aeb18150c8f0a9f9c0fb25c1b",
     ".htaccess": "a14510f953a59d5deba19829b33c924900b52ff7343033e025a4c926e1d7d674",
     "README.md": "cff846b4130e64332632237fead26d232db102557f2b7c970b4e9095dc656738",
-    "VERSION": "e72c3c834d00cb558b1d73e2e97f4c0225605550bc01aba3e976263c29b25eb4",
+    "VERSION": "93ff31b950ce856649c355fdabc215b361fd87297311cb30cd9898546488e858",
     "app/.htaccess": "dbdf47f62a27badc00789cd9369768de4d210117e6b04d534677154701c19435",
     "app/ActivityGrades.php": "cb6a69cceea468a325cbae4f1a143375bf804335c81da95ed7d9ffeedf66c698",
     "app/ActivityResults.php": "74964d9209c8af12fbd398d8cfd99821921efd6397e30743016c53d728a505d7",
@@ -38,7 +38,7 @@
     "app/LearningActivity.php": "0a731c7fabbc3907b43fc755bbc142f3d13f623f7bb28f9c8c35c528d95e095c",
     "app/Library.php": "b9db6576d0ccd387eaec9e40842156811d1248977170bce3820a562db5db6821",
     "app/LibrarySharing.php": "30eb60cac9b625bcfe1a130dfd6ac019465c010cb799563e7f9bee58ff94e659",
-    "app/LibrarySharingViews.php": "1bb1b34ea4efc5169d571fff789a643b4766cea72d9aaf499db01b6959807ba2",
+    "app/LibrarySharingViews.php": "30915b05058bd3b2a23fd78bf71a87f72ada0fa3711dc4052e5808a287259340",
     "app/Mail/PHPMailer/LICENSE": "a1a33180d02960ab1c5de36cf20b1a2f0fe9888d83826ad263da5db52f1b183b",
     "app/Mail/PHPMailer/README.md": "58ec643bf8cf7d8e70b29e7b25574b0e8c151e6151da70fe3d2031b92916a830",
     "app/Mail/PHPMailer/VERSION": "ad3c32dcfae0ee254ef41e998442869bcf8342caf425113a377b642a80d38398",
@@ -1169,7 +1169,7 @@
     "app/ReportQr/vendor/paragonie/random_compat/psalm-autoload.php": "5cd0ad215f5b753db165e4b1eb638ced0ddadca0c78d966fe61f87acd58262f2",
     "app/ReportQr/vendor/paragonie/random_compat/psalm.xml": "e4095e243d790a5001df8f469382c2d97ae069943bd42dee0f5e613dd958cd4e",
     "app/SecurityActions.php": "27204a19fa35377e5fc66bde0a6d45269c5cbbff74a9f56af9d70a0397114ce1",
-    "app/SecurityViews.php": "0824bdf1adc660a797621810d617b7167cf8e544ba1fe4355af0a3a3b5c778c0",
+    "app/SecurityViews.php": "51b101c90f3e41ed57bb3a54dcaa65f101f25c467f43d1c43ba4b468fd34852c",
     "app/SessionPolicy.php": "03a6226a8b15be2ad088b82696a7c8d727c144b08d6740bc89a81d6c7f77b886",
     "app/SmtpConfig.php": "f25c60388a2319d67c15233e25792a2737782b35652ac0da28846cdc42b45f9d",
     "app/StudentAdminExport.php": "7f9d6df476ce36b4d3d704426d5370396f7a736a0bbb89d6754d6e4f35d885db",
@@ -1197,10 +1197,10 @@
     "app/translations/qcm.php": "5a330a697bf9fe406b02729933392be0cf086bc690411c2497b2ed39682aa649",
     "app/translations/quiz-attempts.php": "c1c1fac2fe3962c929f93048ff3f01173f90a6caa150fe9e4e39a86912fe1151",
     "app/translations/sharing.php": "b83720d8bcbf17cf7a70aa8b2a1245f2f5481c63c0cbca83677144227634ba15",
-    "app/views.php": "16f172b5f3f8a5957d914b7c6875c43768d80e77956d4a272503385fde24d9fa",
+    "app/views.php": "f938841f6b081cc5d0b3e624d26efbdc6e68481077dee71b60f0c967d5d8d74c",
     "assets/activity-grades.js": "6812a951975484c772ccbed529e81fa55cce6c46cb3f4c1333611b92959791d9",
     "assets/announcement-messages.js": "cdce6aab879f74d09ff728ae6b9bec2301182fe8a8e9e469ac3477a005849f6f",
-    "assets/app.css": "3c03b8221d6d81162b7ed6ffbb110a64781509cda0daf4cbb7f02cfbe7f15257",
+    "assets/app.css": "40048d067657b0bd7b970019a1879fa8c0e8050d82b4ef3c3c3183d63791d61d",
     "assets/app.js": "f04812fc95827e0c5468f48b05f2186c166ce5c6cccab1d584c14e9d3e4049bc",
     "assets/apple-touch-icon.png": "822a81419587af0f29c1d2e651659746d870f27f3c047d528c04511aa42d333a",
     "assets/content-blocks.js": "53cbb6e1ec030268618b2cf3a311fb771e8055bf2a2921072cb56735a680aa4e",
@@ -1300,12 +1300,12 @@
     "scripts/purge_registrations.php": "69eb83b50bfa354dda851435436a97a5fba4258bd1a0f1e9576ec3110b44d728",
     "scripts/push_notifications.php": "ce507d1e9bc4e88654278c4af0d6172cede068656bbf3f6403b1f1ba672bb159",
     "storage/.htaccess": "dbdf47f62a27badc00789cd9369768de4d210117e6b04d534677154701c19435",
-    "sw.js": "e7a2861aa2d2ae012e92ff094d902fcc2b6141d67a782fb64a6e87b1cb0ebead",
+    "sw.js": "cadebfa39074c99e19136068282894322f26b18e334a1917a8efc7d7a04745b2",
     "uploads/.htaccess": "eea47c349b4aa72d1f2328a1640d8f6455d2c8e96ff86a8908d140b98343e74f",
     "uploads/fiche-observation.txt": "d9b69c7097c50404014528a90456de90240862f8602897df4515b4329a6ef5cc"
   },
   "format": 1,
-  "generated_at": "2026-11-30T08:47:24+00:00",
+  "generated_at": "2026-11-30T09:00:44+00:00",
   "manifest_url": "https://raw.githubusercontent.com/antoinemelo/webeLi-lms/main/RELEASE.json",
   "messaging_database_version": 1,
   "mutable_paths": [
@@ -1318,5 +1318,5 @@
     "vendor/"
   ],
   "repository": "git@github.com:antoinemelo/webeLi-lms.git",
-  "version": "2026Q4.51"
+  "version": "2026Q4.52"
 }
