@@ -112,8 +112,9 @@ function course_progress_export_xlsx(array $data): string
         foreach($report['sections'] as $section){
             if($section['title']!==null)$sheet->full($section['title'],3);
             if(!$section['rows']){$sheet->full(t('Aucune étape'),2);continue;}
-            $sheet->row(array_map('t',['Étape','Échéance','Réalisation','Éval. /10','×','Niveau apprenant /3','Niveau enseignant /3']),4,36);
-            foreach($section['rows'] as $row)$sheet->row([$row['title'],[progress_workbook_date($row['deadline'],true),13],[progress_workbook_date($row['completed_at'],true),13],[$row['evaluation']===null?null:(float)$row['evaluation'],$row['evaluation_included']?9:15],[$row['weight']===null?null:(float)$row['weight'],11],[$row['student_level']===null?null:(float)$row['student_level'],10],[$row['teacher_level']===null?null:(float)$row['teacher_level'],10]]);
+            $binary=(bool)array_filter($section['rows'],static fn(array $row):bool=>!empty($row['self_evaluation_binary']));
+            $sheet->row(array_map('t',['Étape','Échéance','Réalisation','Éval. /10','×',$binary?'Apprenant (/3 ou Oui/Non)':'Niveau apprenant /3',$binary?'Enseignant (/3 ou Oui/Non)':'Niveau enseignant /3']),4,36);
+            foreach($section['rows'] as $row)$sheet->row([$row['title'],[progress_workbook_date($row['deadline'],true),13],[progress_workbook_date($row['completed_at'],true),13],[$row['evaluation']===null?null:(float)$row['evaluation'],$row['evaluation_included']?9:15],[$row['weight']===null?null:(float)$row['weight'],11],[!empty($row['self_evaluation_binary'])?self_evaluation_answer($row,$row['student_level']):($row['student_level']===null?null:(float)$row['student_level']),!empty($row['self_evaluation_binary'])?5:10],[!empty($row['self_evaluation_binary'])?self_evaluation_answer($row,$row['teacher_level']):($row['teacher_level']===null?null:(float)$row['teacher_level']),!empty($row['self_evaluation_binary'])?5:10]]);
         }
         $quizzes=[];foreach($report['sections'] as $section)foreach($section['rows'] as $row)foreach($row['quizzes'] as $quiz)$quizzes[]=$quiz+['step'=>$row['title']];
         if($quizzes){

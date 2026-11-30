@@ -1007,3 +1007,19 @@ h1{font-size:2.25rem}
 .security-code-input{font-size:1.75rem;letter-spacing:.45em;text-align:center;font-variant-numeric:tabular-nums}
 .admin-list article>.admin-user-actions{flex-direction:row;flex-wrap:wrap;gap:.5rem;flex-shrink:0}.admin-user-actions form{margin:0!important}
 @media(max-width:575.98px){.admin-list article{flex-wrap:wrap}.admin-list article>.admin-user-actions{width:100%}.admin-user-actions .btn{min-height:2.5rem}.admin-private-emails input{min-width:0;width:100%}}
+
+/* Binary self-assessment and one-page activity grading. */
+.level-picker.binary-picker{grid-template-columns:repeat(2,minmax(0,1fr))}
+.level-picker.binary-picker span{min-height:3.2rem}
+.activity-grades-table{overflow-x:auto;border:1px solid var(--line);border-radius:1rem;background:#fff}
+.activity-grades-table table{width:100%;min-width:900px;border-collapse:collapse}
+.activity-grades-table th{font-size:.8rem;background:var(--purple-soft);text-align:left}
+.activity-grades-table th,.activity-grades-table td{padding:1rem;vertical-align:top;border-bottom:1px solid var(--line)}
+.activity-grades-table td:first-child{width:22%}.activity-grades-table td:nth-child(2){width:13%}.activity-grades-table td:nth-child(3){width:16%}.activity-grades-table td:nth-child(4){width:17%}.activity-grades-table td:last-child{width:32%}
+.activity-grades-table small{display:block;color:var(--muted);font-size:.76rem;margin-top:.25rem;overflow-wrap:anywhere}
+.activity-grades-table input[data-grade-score]{max-width:7rem}.activity-grades-table .check{font-size:.78rem}
+.activity-grades-table textarea{min-height:6rem;font-size:1rem}.activity-grades-table details{margin-top:.5rem;font-size:.85rem}
+.activity-grades-actions{display:flex;gap:.75rem;position:sticky;bottom:1rem;z-index:5;padding:1rem 0;background:var(--page,#f7f7fb)}
+@media(max-width:700px){.activity-grades-table{overflow:visible;border:0;background:transparent}.activity-grades-table table,.activity-grades-table tbody,.activity-grades-table tr,.activity-grades-table td{display:block;min-width:0!important;width:100%!important}.activity-grades-table thead{display:none}.activity-grades-table tr{border:1px solid var(--line);border-radius:1rem;background:white;overflow:hidden;margin-bottom:1rem}.activity-grades-table td{padding:.8rem 1rem}.activity-grades-table td:last-child{border:0}.activity-grades-table td[data-label]:before{content:attr(data-label);display:block;font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:.4rem}.activity-grades-table input{font-size:1rem}.activity-grades-actions{bottom:calc(4.5rem + env(safe-area-inset-bottom));padding:.75rem}.activity-grades-actions>.button{flex:1;justify-content:center}}
+
+.activity-grades-actions>.button{display:inline-flex;align-items:center;gap:.45rem}

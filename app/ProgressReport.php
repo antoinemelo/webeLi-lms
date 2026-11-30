@@ -16,7 +16,7 @@ function progress_export_mastery(PDO $pdo,array $data): array
             foreach($references as $reference){
                 $item=$items[(int)$reference['item_id']];$progress=$data['progress'][$studentId][(int)$item['id']]??[];
                 $rows[]=$reference+[
-                    'is_evaluation'=>$item['is_evaluation'],'self_evaluation_enabled'=>$item['self_evaluation_enabled'],
+                    'is_evaluation'=>$item['is_evaluation'],'self_evaluation_enabled'=>$item['self_evaluation_enabled'],'self_evaluation_binary'=>$item['self_evaluation_binary']??0,
                     'evaluation_weight'=>$item['evaluation_weight'],'framework_tracking_enabled'=>$item['framework_tracking_enabled'],
                     'accessible'=>$item['access_mode']==='all'||($item['access_mode']==='restricted'&&!empty($data['access'][$studentId][$item['id']])),
                     'student_level'=>$progress['student_level']??null,'student_validated_at'=>$progress['student_validated_at']??null,
@@ -66,7 +66,7 @@ function progress_report_student(array $data,array $student): array
             $rows[]=['title'=>$title,'deadline'=>$item['deadline'],'completed_at'=>$progress['completed_at']??null,
                 'evaluation'=>$item['is_evaluation']?($progress['evaluation_score']??null):null,
                 'evaluation_included'=>(bool)$item['framework_tracking_enabled']&&(bool)($progress['evaluation_included']??1),
-                'weight'=>$item['is_evaluation']?$item['evaluation_weight']:null,
+                'weight'=>$item['is_evaluation']?$item['evaluation_weight']:null,'self_evaluation_binary'=>!empty($item['self_evaluation_binary']),
                 'student_level'=>$item['self_evaluation_enabled']&&!empty($progress['student_validated_at'])?($progress['student_level']??null):null,
                 'teacher_level'=>$item['self_evaluation_enabled']&&!empty($progress['teacher_validated_at'])?($progress['teacher_level']??null):null,
                 'quizzes'=>$quizzes];
@@ -76,7 +76,7 @@ function progress_report_student(array $data,array $student): array
         }
         $sections[]=['title'=>$group['title']??null,'rows'=>$rows];
     }
-    return ['student'=>$student,'sections'=>$sections,'comments'=>$comments,'mastery'=>$data['mastery'][$studentId]??[]];
+    return ['student'=>$student,'sections'=>$sections,'comments'=>$comments,'mastery'=>$data['mastery'][$studentId]??[],'rewards'=>$data['rewards'][$studentId]??[]];
 }
 
 function progress_report_url(string $token): string

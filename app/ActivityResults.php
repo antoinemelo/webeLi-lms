@@ -11,12 +11,12 @@ function activity_results_data(PDO $pdo,int $itemId,int $teacherId): array
             FROM pathway_items pi JOIN pages p ON p.id=pi.page_id JOIN courses c ON c.id=pi.course_id
             LEFT JOIN pathway_groups g ON g.id=pi.group_id AND g.course_id=pi.course_id
             JOIN users teacher ON teacher.id=? AND teacher.role='teacher' AND teacher.account_status='active'
-            WHERE pi.id=? AND pi.is_evaluation=1");
+            WHERE pi.id=? AND (pi.is_evaluation=1 OR pi.self_evaluation_enabled=1)");
         $q->execute([$teacherId,$itemId]);$item=$q->fetch(PDO::FETCH_ASSOC);
         if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))throw new InvalidArgumentException('Accès interdit.');
         $q=$pdo->prepare("SELECT u.id,u.first_name,u.last_name,u.email,u.class_group,e.id AS enrollment_id,
             pr.completed_at,pr.evaluation_score,COALESCE(pr.evaluation_included,1) AS evaluation_included,
-            pr.teacher_validated_at,pr.teacher_note,pr.student_note,pr.student_validated_at,
+            pr.teacher_validated_at,pr.teacher_note,pr.teacher_level,pr.student_level,pr.student_note,pr.student_validated_at,
             CASE WHEN pi.access_mode='all' OR (pi.access_mode='restricted' AND a.student_id IS NOT NULL) THEN 1 ELSE 0 END AS accessible
             FROM enrollments e JOIN users u ON u.id=e.student_id AND u.role='student' AND u.account_status='active'
             JOIN pathway_items pi ON pi.course_id=e.course_id AND pi.id=?
@@ -61,6 +61,7 @@ function activity_results_data(PDO $pdo,int $itemId,int $teacherId): array
             foreach($workBlocks as $blockId=>$block)if(isset($works[$id][$blockId]))$student['works'][]=$works[$id][$blockId]+['title'=>$block['caption']?:t('Travail à rendre')];
             $student['state']=$student['completed_at']?'Réalisée':($student['evaluation_score']!==null?'Évaluée':($hasAttempt||$student['works']?'À évaluer':(!$item['group_visible']||!$student['accessible']?'Accès fermé':'En attente')));
             if(!$item['self_evaluation_enabled']||!$student['student_validated_at'])$student['student_note']='';
+            if(!$item['is_evaluation']&&$item['self_evaluation_enabled'])$student['state']=$student['teacher_validated_at']?'Confirmée':($student['student_validated_at']?'À confirmer':'En attente');
         }
         unset($student);
         if($own)$pdo->commit();
@@ -70,24 +71,26 @@ function activity_results_data(PDO $pdo,int $itemId,int $teacherId): array
 
 function activity_results_pdf(array $data): string
 {
-    $item=$data['item'];$students=$data['students'];
+    $item=$data['item'];$students=$data['students'];$evaluation=(bool)$item['is_evaluation'];$gradeTitle=$evaluation?t('Éval. /10'):(!empty($item['self_evaluation_binary'])?t('Oui/Non'):t('Autoéval. /3'));
     $body='<htmlpagefooter name="activityFooter"><table style="font-size:8pt;color:#706e80"><tr><td style="border:0;padding:1mm 0">liike · '.e($item['course_code']).'</td><td style="border:0;padding:1mm 0;text-align:right">{PAGENO} / {nbpg}</td></tr></table></htmlpagefooter><sethtmlpagefooter name="activityFooter" value="on" />';
     $body.='<div class="header"><p class="eyebrow">liike · '.e(t('Résultats de l’activité')).'</p><h1>'.e($item['title']).'</h1><p>'.e($item['course_title'].' · '.$item['course_code']).'</p>';
     if($item['group_title'])$body.='<p>'.e($item['group_title']).'</p>';
-    $body.='<p class="muted">'.e(t('Échéance')).' : '.e(progress_pdf_date($item['deadline'])).' · × '.e(progress_export_number($item['evaluation_weight'],1)).'</p><p class="muted" style="font-size:7pt">'.e(t('Date de l’export')).' : '.e(progress_pdf_date($data['exported_at'],true)).' (réf. UTC Europe/Zurich)</p></div>';
-    $body.=progress_pdf_metrics([[t('Apprenants'),(string)count($students)],[t('Activités réalisées'),(string)count(array_filter($students,static fn(array $s):bool=>(bool)$s['completed_at']))],[t('Notes attribuées'),(string)count(array_filter($students,static fn(array $s):bool=>$s['evaluation_score']!==null))],[t('À évaluer'),(string)count(array_filter($students,static fn(array $s):bool=>$s['state']==='À évaluer'))]]);
+    $body.='<p class="muted">'.e(t('Échéance')).' : '.e(progress_pdf_date($item['deadline'])).($evaluation?' · × '.e(progress_export_number($item['evaluation_weight'],1)):'').'</p><p class="muted" style="font-size:7pt">'.e(t('Date de l’export')).' : '.e(progress_pdf_date($data['exported_at'],true)).' (réf. UTC Europe/Zurich)</p></div>';
+    $body.=progress_pdf_metrics([[t('Apprenants'),(string)count($students)],[t('Activités réalisées'),(string)count(array_filter($students,static fn(array $s):bool=>(bool)$s['completed_at']))],[t($evaluation?'Notes attribuées':'Étapes confirmées'),(string)count(array_filter($students,static fn(array $s):bool=>$evaluation?$s['evaluation_score']!==null:$s['teacher_validated_at']!==null))],[t($evaluation?'À évaluer':'À confirmer'),(string)count(array_filter($students,static fn(array $s):bool=>$s['state']===($evaluation?'À évaluer':'À confirmer')))]]);
     if(!$students)$body.='<p>'.e(t('Aucun apprenant inscrit à ce parcours.')).'</p>';
     else{
         $scoreWidth=$data['work_count']?21:28;
-        $columns=[[t('Apprenant'),28],[t('Réalisation'),16],[t('Éval. /10'),$scoreWidth,'center'],[t('QCM /10'),$scoreWidth,'center']];
+        $columns=[[t('Apprenant'),28],[t('Réalisation'),16],[$gradeTitle,$scoreWidth,'center'],[t('QCM /10'),$scoreWidth,'center']];
         if($data['work_count'])$columns[]=[t('Travaux rendus'),14];
         $body.='<table style="font-size:8pt">'.progress_pdf_table_head($columns).'<tbody>';
         foreach($students as $student){
             $body.='<tr><td><strong>'.e(progress_report_name($student)).'</strong><br><span style="font-size:7pt;color:#706e80">'.e(progress_report_contact($student)).'</span></td><td>'.e(t($student['state']));
             $date=$student['completed_at']?:$student['teacher_validated_at'];
             if($date)$body.='<br><span style="font-size:7pt;color:#706e80">'.e(progress_pdf_date($date,true)).'</span>';
-            $body.='</td><td><strong>'.e(progress_pdf_score($student['evaluation_score'],'10')).'</strong>';
-            if($student['evaluation_score']!==null&&!$student['evaluation_included'])$body.='<br><small>'.e(t('Hors moyenne')).'</small>';
+            $body.='</td><td>';
+            if($evaluation)$body.='<strong>'.e(progress_pdf_score($student['evaluation_score'],'10')).'</strong>';
+            else foreach(['student_level'=>'Apprenant','teacher_level'=>'Enseignant'] as $key=>$label){$value=($key==='student_level'?$student['student_validated_at']:$student['teacher_validated_at'])?$student[$key]:null;$body.=e(t($label)).' : <strong>'.e(!empty($item['self_evaluation_binary'])?self_evaluation_answer($item,$value):progress_pdf_score($value,'3')).'</strong><br>';}
+            if($evaluation&&$student['evaluation_score']!==null&&!$student['evaluation_included'])$body.='<br><small>'.e(t('Hors moyenne')).'</small>';
             $body.='</td><td>';$quizzes=[];
             foreach($student['quizzes'] as $quiz){
                 $attempt=$quiz['attempt'];

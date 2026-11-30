@@ -214,6 +214,7 @@ CREATE TABLE pathway_items (
     quiz_revision INTEGER NOT NULL DEFAULT 0,
     is_evaluation INTEGER NOT NULL DEFAULT 0 CHECK(is_evaluation IN (0,1)),
     self_evaluation_enabled INTEGER NOT NULL DEFAULT 1 CHECK(self_evaluation_enabled IN (0,1)),
+    self_evaluation_binary INTEGER NOT NULL DEFAULT 0 CHECK(self_evaluation_binary IN (0,1)),
     evaluation_weight REAL NOT NULL DEFAULT 1 CHECK(evaluation_weight IN (0.5,1,2,3,4)),
     instructions TEXT NOT NULL DEFAULT '',
     access_mode TEXT NOT NULL DEFAULT 'all' CHECK(access_mode IN ('all','restricted','none')),
@@ -556,7 +557,7 @@ CREATE TABLE IF NOT EXISTS qcm_class_votes (
     PRIMARY KEY(session_id,student_id,question_index)
 );
 
-PRAGMA user_version = 41;
+PRAGMA user_version = 42;
 
 CREATE TABLE pwa_logins (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

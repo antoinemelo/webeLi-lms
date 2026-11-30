@@ -1475,7 +1475,7 @@ document.querySelectorAll('[data-pathway-type]').forEach((toggle) => {
     if (typeWarning) {
       const original = typeWarning.dataset.originalType;
       const evaluationChanged = (original === 'evaluation') !== (toggle.value === 'evaluation');
-      const selfEvaluationRemoved = original === 'self' && toggle.value !== 'self';
+      const selfEvaluationRemoved = ['self', 'binary'].includes(original) && toggle.value !== original;
       const teacherDataRemoved = (evaluationChanged || (selfEvaluationRemoved && toggle.value !== 'evaluation'))
         && typeWarning.dataset.hasTeacherData === '1';
       const studentDataRemoved = selfEvaluationRemoved && typeWarning.dataset.hasStudentData === '1';
@@ -1483,6 +1483,8 @@ document.querySelectorAll('[data-pathway-type]').forEach((toggle) => {
       const confirmation = typeWarning.querySelector('[data-confirm-type-reset]');
       if (confirmation) { confirmation.disabled = typeWarning.hidden; confirmation.required = !typeWarning.hidden; if (typeWarning.hidden) confirmation.checked = false; }
     }
+    const skills = form?.querySelector('[data-pathway-skills]');
+    if (skills) { skills.hidden = ['event', 'binary'].includes(toggle.value); skills.querySelectorAll('input').forEach(input => { input.disabled = skills.hidden; }); }
     const isEvent = toggle.value === 'event';
     if (eventFields) eventFields.hidden = !isEvent;
     eventFields?.querySelectorAll('[data-event-date]').forEach((input) => { input.required = isEvent; });

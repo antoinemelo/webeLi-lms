@@ -51,7 +51,7 @@ function progress_pdf_mastery(array $mastery): string
 {
     $html='';
     foreach(['objective'=>'OBJECTIFS /3','skill'=>'COMPÉTENCE /3'] as $kind=>$title){
-        $html.='<table class="report-mastery" style="font-size:8pt;margin-top:3mm">'.progress_pdf_table_head([[t($title),74],[t('ENS / FOR'),13,'center'],[t('APR'),13,'center']]).'<tbody>';
+        $html.='<table class="report-mastery" style="font-size:8pt;margin-top:3mm;page-break-inside:'.(count($mastery[$kind]??[])<=8?'avoid':'auto').'">'.progress_pdf_table_head([[t($title),74],[t('ENS / FOR'),13,'center'],[t('APR'),13,'center']]).'<tbody>';
         if(empty($mastery[$kind]))$html.='<tr><td colspan="3" class="muted">'.e(t('Aucun élément évalué.')).'</td></tr>';
         foreach($mastery[$kind]??[] as $row){
             $html.='<tr><td style="padding:1.5mm 2mm">'.e(($row['code']!==''?$row['code'].' · ':'').$row['title']).'</td>';
@@ -93,20 +93,21 @@ function progress_pdf_student(array $data,array $student,bool $web=false): strin
             if(!$web)$body.='<p style="font-size:8pt;margin:2mm 0;color:#706e80"><strong>'.e($section['title']).'</strong> · '.e(t('Aucune étape')).'</p>';
             continue;
         }
+        $selfHeading=array_filter($section['rows'],static fn(array $row):bool=>!empty($row['self_evaluation_binary']))?t('Autoéval. /3 · Oui/Non'):t('Autoéval. /3');
         $heading=$section['title']!==null?'<tr><th colspan="4" style="font-size:10pt;text-transform:none;padding:2mm;background-color:#ded8fa">'.e($section['title']).'</th></tr>':'';
         if($web&&$section['title']!==null)$body.='<h2 class="mobile-group">'.e($section['title']).'</h2>';
-        $body.='<div class="report-table"><table style="font-size:8pt;margin-bottom:3mm">'.str_replace('<thead>','<thead>'.$heading,progress_pdf_table_head([[t('Étape'),48],[t('Éval. /10'),10],[t('Autoéval. /3'),17],[t('QCM /10'),25,'center']])).'<tbody>';
+        $body.='<div class="report-table"><table style="font-size:8pt;margin-bottom:3mm">'.str_replace('<thead>','<thead>'.$heading,progress_pdf_table_head([[t('Étape'),48],[t('Éval. /10'),10],[$selfHeading,17],[t('QCM /10'),25,'center']])).'<tbody>';
         foreach($section['rows'] as $row){
             $presence=progress_report_result_presence($row);
             $dates=t('Échéance').' : '.progress_pdf_date($row['deadline']).' / '.t('Réalisation').' : '.progress_pdf_date($row['completed_at']);
             $mark=e(progress_pdf_score($row['evaluation'],'10'));
             if($row['evaluation']!==null&&!$row['evaluation_included'])$mark='<s class="report-excluded" title="'.e(t('Non comptabilisé')).'">'.$mark.'</s>';
             $evaluation=$row['weight']!==null?'<strong>'.$mark.'</strong><br><span style="font-size:7pt;color:#706e80">× '.e(progress_export_number($row['weight'],1)).'</span>':'-';
-            $self=$presence['self']?e(t('Apprenant')).' : '.e(progress_pdf_score($row['student_level'],'3')).'<br>'.e(t('Enseignant')).' : '.e(progress_pdf_score($row['teacher_level'],'3')):'-';
+            $self=$presence['self']?e(t('Apprenant')).' : '.e(!empty($row['self_evaluation_binary'])?self_evaluation_answer($row,$row['student_level']):progress_pdf_score($row['student_level'],'3')).'<br>'.e(t('Enseignant')).' : '.e(!empty($row['self_evaluation_binary'])?self_evaluation_answer($row,$row['teacher_level']):progress_pdf_score($row['teacher_level'],'3')):'-';
             if($web){
                 if(!$presence['evaluation'])$evaluation='-';
                 $selfLevels=[];
-                foreach(['student_level'=>'Apprenant','teacher_level'=>'Enseignant'] as $key=>$label)if($row[$key]!==null&&$row[$key]!=='')$selfLevels[]=e(t($label)).' : '.e(progress_pdf_score($row[$key],'3'));
+                foreach(['student_level'=>'Apprenant','teacher_level'=>'Enseignant'] as $key=>$label)if($row[$key]!==null&&$row[$key]!=='')$selfLevels[]=e(t($label)).' : '.e(!empty($row['self_evaluation_binary'])?self_evaluation_answer($row,$row[$key]):progress_pdf_score($row[$key],'3'));
                 $self=$selfLevels?implode('<br>',$selfLevels):'-';
             }
             $qcm=[];
@@ -116,7 +117,7 @@ function progress_pdf_student(array $data,array $student,bool $web=false): strin
                 $qcm[]='<strong>'.e(progress_pdf_score($quiz['score'],'10')).'</strong><br><span style="font-size:6.5pt;color:#706e80;white-space:nowrap">'.($web?e($label):str_replace(' ','&#160;',e($label))).'</span>';
             }
             $body.='<tr><td style="padding:2mm"><strong>'.e($row['title']).'</strong><br><span style="font-size:6.5pt;color:#706e80;white-space:nowrap">'.($web?e($dates):str_replace(' ','&#160;',e($dates))).'</span></td>'
-                .'<td'.($web&&!$presence['evaluation']?' class="report-result-empty"':'').' data-result="evaluation" data-label="'.e(t('Éval. /10')).'" style="text-align:center;padding:2mm">'.$evaluation.'</td><td'.($web&&!$presence['self']?' class="report-result-empty"':'').' data-result="self" data-label="'.e(t('Autoéval. /3')).'" style="font-size:7pt;padding:2mm">'.$self.'</td><td'.($web&&!$presence['qcm']?' class="report-result-empty"':'').' data-result="qcm" data-label="'.e(t('QCM /10')).'" style="padding:2mm">'.($qcm?implode('<br>',$qcm):'-').'</td></tr>';
+                .'<td'.($web&&!$presence['evaluation']?' class="report-result-empty"':'').' data-result="evaluation" data-label="'.e(t('Éval. /10')).'" style="text-align:center;padding:2mm">'.$evaluation.'</td><td'.($web&&!$presence['self']?' class="report-result-empty"':'').' data-result="self" data-label="'.e(!empty($row['self_evaluation_binary'])?t('Oui/Non'):t('Autoéval. /3')).'" style="font-size:7pt;padding:2mm">'.$self.'</td><td'.($web&&!$presence['qcm']?' class="report-result-empty"':'').' data-result="qcm" data-label="'.e(t('QCM /10')).'" style="padding:2mm">'.($qcm?implode('<br>',$qcm):'-').'</td></tr>';
         }
         $body.='</tbody></table></div>';
     }
@@ -129,6 +130,15 @@ function progress_pdf_student(array $data,array $student,bool $web=false): strin
         foreach(['student'=>'Apprenant','teacher'=>'Enseignant'] as $key=>$label)if($comment[$key]!=='')$body.='<p style="font-size:7.5pt;line-height:1.3;margin:.5mm 0"><strong>'.e(t($label)).' :</strong> '.nl2br(e($comment[$key])).'</p>';
         $body.='</div>';
     }
+    $body.='<section class="report-rewards"><h2 style="font-size:12pt;margin:4mm 0 1.5mm">'.e(t('Encouragements')).' · '.(int)$student['points'].'</h2>';
+    if(!$report['rewards'])$body.='<p>'.e(t('Aucun encouragement pour le moment.')).'</p>';
+    foreach($report['rewards'] as $reward){
+        $points=(int)$reward['points'];
+        $body.='<div style="margin:2mm 0;padding:2mm 3mm;border:1px solid #e9dfbf;border-radius:8px;background:#fffbf0;page-break-inside:avoid"><h3 style="font-size:9pt;margin:0">'.e($reward['name']).' · '.($points>0?'+':'').$points.'</h3><p style="font-size:8pt;margin:1mm 0;color:#706e80">'.e($reward['step_title']).' · '.e(progress_pdf_date($reward['awarded_at'],true)).'</p>';
+        if($reward['message']!=='')$body.='<p style="font-size:8pt;margin:1mm 0;overflow-wrap:anywhere">'.nl2br(e($reward['message'])).'</p>';
+        $body.='</div>';
+    }
+    $body.='</section>';
     return $body.progress_pdf_mastery($report['mastery']);
 }
 function course_progress_export_pdf(array $data,bool $web=false): string
@@ -154,6 +164,6 @@ function course_progress_export_pdf(array $data,bool $web=false): string
         $body.=progress_pdf_student($data,$student,$web);
     }
     $html=pdf_document(t('Progression des apprenants').' · '.$data['course']['title'],$body,$summary);
-    if($web)$html=str_replace('</head>','<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>body{max-width:1100px;margin:auto;padding:24px;background:#fff;font:15px/1.5 system-ui,sans-serif}.report-table{overflow-x:auto}.report-table>table{min-width:900px}.report-table td,.report-table th{font-size:14px!important}.report-table span{font-size:12px!important}.report-mastery td,.report-mastery th{font-size:13px!important}.header p,body>p,body>div:not(.header):not(.report-table)>p{font-size:13px!important}.header h1{font-size:28px!important}body>div>h3{font-size:14px!important}h1{overflow-wrap:anywhere}.mobile-group{display:none}@media(max-width:600px){body{padding:14px}.header p{overflow-wrap:anywhere}.mobile-group{display:block;font-size:18px}.report-table{overflow:visible}.report-table table,.report-table tbody,.report-table tr,.report-table td{display:block;width:100%;min-width:0!important}.report-table thead{display:none}.report-table tr{margin:0 0 14px;border:1px solid #dcd9e5;border-radius:8px;overflow:hidden}.report-table td{border:0;text-align:left!important;padding:8px 12px!important}.report-table td+td{border-top:1px solid #eee}.report-table td.report-result-empty{display:none}.report-table td[data-label]:before{content:attr(data-label);display:block;font-weight:600;color:#625d79;margin-bottom:4px}.report-table span{white-space:normal!important}.report-mastery th:first-child{width:50%!important}.report-mastery td{overflow-wrap:anywhere}}@media print{body{max-width:none;padding:0}.report-table{overflow:visible}.report-table>table{min-width:0}}</style></head>',$html);
+    if($web)$html=str_replace('</head>','<meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><style>body{max-width:1100px;margin:auto;padding:24px;background:#fff;font:15px/1.5 system-ui,sans-serif}.report-table{overflow-x:auto}.report-table>table{min-width:900px}.report-table td,.report-table th{font-size:14px!important}.report-table span{font-size:12px!important}.report-mastery td,.report-mastery th{font-size:13px!important}.header p,body>p,body>div:not(.header):not(.report-table)>p{font-size:13px!important}.header h1{font-size:28px!important}body>div>h3{font-size:14px!important}h1,.report-rewards{overflow-wrap:anywhere}.report-rewards h3{font-size:15px!important}.report-rewards p{font-size:13px!important}.mobile-group{display:none}@media(max-width:600px){body{padding:14px}.header p{overflow-wrap:anywhere}.mobile-group{display:block;font-size:18px}.report-table{overflow:visible}.report-table table,.report-table tbody,.report-table tr,.report-table td{display:block;width:100%;min-width:0!important}.report-table thead{display:none}.report-table tr{margin:0 0 14px;border:1px solid #dcd9e5;border-radius:8px;overflow:hidden}.report-table td{border:0;text-align:left!important;padding:8px 12px!important}.report-table td+td{border-top:1px solid #eee}.report-table td.report-result-empty{display:none}.report-table td[data-label]:before{content:attr(data-label);display:block;font-weight:600;color:#625d79;margin-bottom:4px}.report-table span{white-space:normal!important}.report-mastery th:first-child{width:50%!important}.report-mastery td{overflow-wrap:anywhere}}@media print{body{max-width:none;padding:0}.report-table{overflow:visible}.report-table>table{min-width:0}}</style></head>',$html);
     return $html;
 }

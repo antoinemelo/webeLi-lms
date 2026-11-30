@@ -464,13 +464,13 @@ function copy_course(PDO $pdo, int $sourceId, int $teacherId, string $title, boo
 
         $items = $pdo->prepare('SELECT * FROM pathway_items WHERE course_id=? ORDER BY position,id');
         $items->execute([$sourceId]);
-        $insertItem = $pdo->prepare('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,self_evaluation_enabled,evaluation_weight,instructions,access_mode,framework_tracking_enabled,event_data,group_id,is_controlled_exercise) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $insertItem = $pdo->prepare('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,self_evaluation_enabled,evaluation_weight,instructions,access_mode,framework_tracking_enabled,event_data,group_id,is_controlled_exercise,self_evaluation_binary) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $oldItemIds = [];
         $itemMap = [];
         foreach ($items->fetchAll(PDO::FETCH_ASSOC) as $item) {
-            $insertItem->execute([$newCourseId,$item['page_id'],$item['position'],$resetDeadlines?null:$item['deadline'],!empty($item['event_data'])?0:$item['is_evaluation'],(!empty($item['event_data'])||$item['is_evaluation']||!empty($item['is_controlled_exercise']))?0:($item['self_evaluation_enabled']??1),$item['evaluation_weight']??1,$item['instructions'],$item['access_mode'],$item['framework_tracking_enabled']??1,$item['event_data']??null,$groupMap[(int)($item['group_id']??0)]??null,(int)(!empty($item['is_controlled_exercise'])&&empty($item['event_data'])&&!$item['is_evaluation'])]);
+            $insertItem->execute([$newCourseId,$item['page_id'],$item['position'],$resetDeadlines?null:$item['deadline'],!empty($item['event_data'])?0:$item['is_evaluation'],(!empty($item['event_data'])||$item['is_evaluation']||!empty($item['is_controlled_exercise']))?0:($item['self_evaluation_enabled']??1),$item['evaluation_weight']??1,$item['instructions'],$item['access_mode'],$item['framework_tracking_enabled']??1,$item['event_data']??null,$groupMap[(int)($item['group_id']??0)]??null,(int)(!empty($item['is_controlled_exercise'])&&empty($item['event_data'])&&!$item['is_evaluation']),(int)(!empty($item['self_evaluation_binary'])&&!empty($item['self_evaluation_enabled'])&&empty($item['event_data'])&&!$item['is_evaluation']&&empty($item['is_controlled_exercise']))]);
             $oldItemId = (int)$item['id'];
-            $oldItemIds[] = $oldItemId;
+            if(empty($item['event_data'])&&empty($item['self_evaluation_binary']))$oldItemIds[] = $oldItemId;
             $itemMap[$oldItemId] = (int)$pdo->lastInsertId();
         }
 
@@ -578,7 +578,7 @@ function course_student_averages(PDO $pdo, int $courseId): array
     $query=$pdo->prepare("SELECT e.id AS enrollment_id,
         SUM(CASE WHEN pi.is_evaluation=1 AND pr.evaluation_included=1 AND pr.evaluation_score IS NOT NULL THEN pr.evaluation_score*pi.evaluation_weight END)
           /SUM(CASE WHEN pi.is_evaluation=1 AND pr.evaluation_included=1 AND pr.evaluation_score IS NOT NULL THEN pi.evaluation_weight END) AS evaluation_average,
-        AVG(CASE WHEN pi.self_evaluation_enabled=1 AND pr.student_validated_at IS NOT NULL THEN pr.student_level END) AS self_average
+        AVG(CASE WHEN pi.self_evaluation_enabled=1 AND pi.self_evaluation_binary=0 AND pr.student_validated_at IS NOT NULL THEN pr.student_level END) AS self_average
         FROM enrollments e JOIN users u ON u.id=e.student_id
         LEFT JOIN progress pr ON pr.enrollment_id=e.id
         LEFT JOIN pathway_items pi ON pi.id=pr.pathway_item_id AND pi.course_id=e.course_id AND pi.framework_tracking_enabled=1
@@ -651,7 +651,7 @@ function framework_progress_in(PDO $pdo,int $courseId,int $enrollmentId,string $
         SELECT 1 FROM pathway_item_students a WHERE a.pathway_item_id=pi.id AND a.student_id=?)) THEN 1 ELSE 0 END AS accessible";
     if($kind==='skill'){
         $query=$pdo->prepare("SELECT f.id AS framework_id,f.title,f.code,f.description,f.position AS framework_position,
-            pi.id AS item_id,pi.position AS item_position,pi.is_evaluation,pi.self_evaluation_enabled,pi.evaluation_weight,pi.framework_tracking_enabled,$access,
+            pi.id AS item_id,pi.position AS item_position,pi.is_evaluation,pi.self_evaluation_enabled,pi.self_evaluation_binary,pi.evaluation_weight,pi.framework_tracking_enabled,$access,
             p.student_level,p.student_validated_at,p.teacher_level,p.evaluation_score,p.teacher_validated_at,COALESCE(p.evaluation_included,1) AS evaluation_included
             FROM course_skills f LEFT JOIN item_skills l ON l.skill_id=f.id LEFT JOIN pathway_items pi ON pi.id=l.pathway_item_id
             LEFT JOIN progress p ON p.pathway_item_id=pi.id AND p.enrollment_id=?
@@ -659,7 +659,7 @@ function framework_progress_in(PDO $pdo,int $courseId,int $enrollmentId,string $
         $query->execute([$studentId,$enrollmentId,$courseId]);$groupKey=static fn(array $row):string=>'skill:'.(int)$row['framework_id'];
     }else{
         $query=$pdo->prepare("SELECT po.id AS framework_id,po.title,'' AS code,po.description,pi.position AS framework_position,
-            pi.id AS item_id,pi.position AS item_position,pi.is_evaluation,pi.self_evaluation_enabled,pi.evaluation_weight,pi.framework_tracking_enabled,$access,
+            pi.id AS item_id,pi.position AS item_position,pi.is_evaluation,pi.self_evaluation_enabled,pi.self_evaluation_binary,pi.evaluation_weight,pi.framework_tracking_enabled,$access,
             p.student_level,p.student_validated_at,p.teacher_level,p.evaluation_score,p.teacher_validated_at,COALESCE(p.evaluation_included,1) AS evaluation_included
             FROM pathway_items pi JOIN page_objectives po ON po.page_id=pi.page_id
             LEFT JOIN progress p ON p.pathway_item_id=pi.id AND p.enrollment_id=?
@@ -682,7 +682,7 @@ function framework_progress_from_rows(array $rows,string $kind): array
             'id'=>(int)$row['framework_id'],'title'=>(string)$row['title'],'code'=>(string)$row['code'],'description'=>(string)$row['description'],
             'position'=>(int)$row['framework_position'],'items'=>[],'student_sum'=>0.0,'student_done'=>0,'teacher_sum'=>0.0,'teacher_weight'=>0.0,'teacher_done'=>0,
         ];
-        if($row['item_id']===null||!(bool)$row['framework_tracking_enabled'])continue;
+        if($row['item_id']===null||!(bool)$row['framework_tracking_enabled']||!empty($row['self_evaluation_binary']))continue;
         $isEvaluation=(bool)$row['is_evaluation'];$eligible=$isEvaluation||((bool)$row['self_evaluation_enabled']&&(bool)$row['accessible']);
         if(!$eligible)continue;
         $itemId=(int)$row['item_id'];$framework[$key]['items'][$itemId]=true;

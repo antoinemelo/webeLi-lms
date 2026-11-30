@@ -124,6 +124,7 @@ $user = require_actor();
 if(($_GET['view']??'')==='qcm-class'){render_qcm_class_page($user);exit;}
 if((int)($_GET['announcement']??0)>0)mark_announcement_read_for_user(db(),(int)$_GET['announcement'],(int)$user['id']);
 $view = (string) ($_GET['view'] ?? ($user['role'] === 'teacher' ? 'teacher' : 'student'));
+if($view==='activity-grades'&&$user['role']!=='teacher'){http_response_code(403);exit(t('Accès interdit.'));}
 if($view==='user-guide'&&isset($_GET['format'])){
     if($_GET['format']!=='pdf'){http_response_code(404);exit;}
     send_user_guide_pdf($user['role']);
@@ -237,7 +238,7 @@ if($view==='document-download'){
     }
 }
 $allowed = $user['role'] === 'teacher'
-    ? ['discussions','teacher','student-detail','students','library','page-edit','pathway','teacher-preview','teacher-preview-page','pdf-preview','outbox','profile','user-guide']
+    ? ['discussions','teacher','student-detail','activity-grades','students','library','page-edit','pathway','teacher-preview','teacher-preview-page','pdf-preview','outbox','profile','user-guide']
     : ['discussions','student','learn','competencies','announcements','rewards','profile','join','user-guide'];
 if ($user['role'] === 'teacher' && (int)($user['is_superadmin'] ?? 0) === 1) $allowed[] = 'admin';
 if (!in_array($view, $allowed, true)) {

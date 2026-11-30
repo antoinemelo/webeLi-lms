@@ -25,6 +25,13 @@ function course_progress_export_data(PDO $pdo,int $courseId,int $teacherId,array
         usort($students,static fn(array $a,array $b):int=>pathway_natural_compare($a['last_name'],$b['last_name'])?:pathway_natural_compare($a['first_name'],$b['first_name'])?:((int)$a['id']<=>(int)$b['id']));
         $data=['course'=>$course,'students'=>$students,'mode'=>$mode,'exported_at'=>gmdate('Y-m-d H:i:s'),'items'=>[],'sections'=>[],'progress'=>[],'access'=>[],'quizzes'=>[],'attempts'=>[]];
         if($mode==='detailed'){
+            $data['rewards']=[];
+            $query=$pdo->prepare('SELECT e.student_id,r.points,r.message,r.awarded_at,rt.name,rt.icon,p.title AS step_title
+                FROM reward_awards r JOIN enrollments e ON e.id=r.enrollment_id
+                JOIN reward_types rt ON rt.id=r.reward_type_id JOIN pathway_items pi ON pi.id=r.pathway_item_id AND pi.course_id=e.course_id
+                JOIN pages p ON p.id=pi.page_id WHERE e.course_id=? ORDER BY r.awarded_at DESC,r.id DESC');
+            $query->execute([$courseId]);
+            foreach($query->fetchAll(PDO::FETCH_ASSOC) as $reward)if(isset($wanted[(int)$reward['student_id']]))$data['rewards'][(int)$reward['student_id']][]=$reward;
             $query=$pdo->prepare('SELECT pi.*,p.title FROM pathway_items pi JOIN pages p ON p.id=pi.page_id WHERE pi.course_id=? ORDER BY pi.position,pi.id');$query->execute([$courseId]);
             $data['items']=$query->fetchAll(PDO::FETCH_ASSOC);
             $groups=pathway_groups($pdo,$courseId);$groupsById=array_column($groups,null,'id');
@@ -102,7 +109,7 @@ function course_progress_export_rows(array $data): Generator
             if($accessible)$displayPosition++;
             $evaluation=(bool)$item['is_evaluation'];$self=(bool)$item['self_evaluation_enabled'];
             $selfSubmitted=$self&&!empty($progress['student_validated_at']);$teacherValidated=!empty($progress['teacher_validated_at']);
-            $step=[$itemId,$accessible?$displayPosition:'',$item['title'],$item['group_title']??'',t($accessible?'Oui':'Non'),t($item['framework_tracking_enabled']&&(!$evaluation||($progress['evaluation_included']??1))?'Oui':'Non'),$item['deadline']??'',progress_export_date($progress['completed_at']??null),t($evaluation?'Oui':'Non'),$evaluation?progress_export_number($progress['evaluation_score']??null):'',$evaluation?progress_export_number($item['evaluation_weight']):'',t($self?'Oui':'Non'),$selfSubmitted?($progress['student_level']??''):'',$selfSubmitted?progress_export_date($progress['student_validated_at']):'',$selfSubmitted?($progress['student_note']??''):'',$self&&$teacherValidated?($progress['teacher_level']??''):'',progress_export_date($progress['teacher_validated_at']??null),$progress['teacher_note']??''];
+            $step=[$itemId,$accessible?$displayPosition:'',$item['title'],$item['group_title']??'',t($accessible?'Oui':'Non'),t($item['framework_tracking_enabled']&&(!$evaluation||($progress['evaluation_included']??1))?'Oui':'Non'),$item['deadline']??'',progress_export_date($progress['completed_at']??null),t($evaluation?'Oui':'Non'),$evaluation?progress_export_number($progress['evaluation_score']??null):'',$evaluation?progress_export_number($item['evaluation_weight']):'',t($self?'Oui':'Non'),$selfSubmitted?(!empty($item['self_evaluation_binary'])?self_evaluation_answer($item,$progress['student_level']??null):($progress['student_level']??'')):'',$selfSubmitted?progress_export_date($progress['student_validated_at']):'',$selfSubmitted?($progress['student_note']??''):'',$self&&$teacherValidated?(!empty($item['self_evaluation_binary'])?self_evaluation_answer($item,$progress['teacher_level']??null):($progress['teacher_level']??'')):'',progress_export_date($progress['teacher_validated_at']??null),$progress['teacher_note']??''];
             $quizzes=$data['quizzes'][$itemId]??[];
             if(!$quizzes){yield array_merge($base,$step,array_fill(0,8,''));continue;}
             foreach($quizzes as $index=>$quiz){

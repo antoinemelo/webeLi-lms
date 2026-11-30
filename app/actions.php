@@ -791,7 +791,6 @@ function handle_action(string $action): never
 
     if ($action === 'student_validate' && $user['role'] === 'student') {
         $itemId = (int) $_POST['item_id'];
-        $level = max(0, min(3, (int) $_POST['level']));
         $item = one("SELECT pi.*,c.teacher_id,c.title AS course_title,p.title AS page_title,e.id AS enrollment_id,u.email AS teacher_email,u.language AS teacher_language
             FROM pathway_items pi JOIN courses c ON c.id=pi.course_id JOIN pages p ON p.id=pi.page_id
             JOIN enrollments e ON e.course_id=c.id AND e.student_id=? AND e.status='active' JOIN users u ON u.id=c.teacher_id WHERE pi.id=? AND NOT EXISTS(SELECT 1 FROM pathway_groups visibility_group WHERE visibility_group.id=pi.group_id AND visibility_group.is_visible=0)
@@ -800,6 +799,7 @@ function handle_action(string $action): never
         if (!$item) { flash('Étape introuvable.', 'error'); redirect('student'); }
         if(!WorkSubmission::summary(db(),(int)$user['id'],$itemId)['complete']){flash(t('Rendez les travaux obligatoires avant de valider cette étape.'),'error');redirect('learn',['item'=>$itemId]);}
         if(!(bool)$item['self_evaluation_enabled']){flash(t('Cette étape ne demande pas d’autoévaluation.'),'error');redirect('learn',['item'=>$itemId]);}
+        try{$level=self_evaluation_level($item,$_POST);}catch(InvalidArgumentException $error){flash($error->getMessage(),'error');redirect('learn',['item'=>$itemId]);}
         run("INSERT INTO progress(enrollment_id,pathway_item_id,student_level,student_note,student_validated_at,completed_at,updated_at)
             VALUES(?,?,?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
             ON CONFLICT(enrollment_id,pathway_item_id) DO UPDATE SET student_level=excluded.student_level,student_note=excluded.student_note,student_validated_at=CURRENT_TIMESTAMP,completed_at=CURRENT_TIMESTAMP,teacher_level=NULL,evaluation_score=NULL,teacher_note='',teacher_validated_at=NULL,updated_at=CURRENT_TIMESTAMP",
@@ -807,7 +807,7 @@ function handle_action(string $action): never
         $teacherLanguage=normalize_language((string)($item['teacher_language']??''))??'fr';
         try{
             enqueue('student.validated', $item['teacher_email'], t(':name a terminé « :page »',['name'=>$user['name'],'page'=>$item['page_title']],$teacherLanguage),
-                t(':name s’auto-positionne au niveau :level. Une confirmation est attendue.',['name'=>$user['name'],'level'=>$level],$teacherLanguage));
+                t(!empty($item['self_evaluation_binary'])?':name a répondu :answer. Une confirmation est attendue.':':name s’auto-positionne au niveau :level. Une confirmation est attendue.',['name'=>$user['name'],'level'=>$level,'answer'=>t($level===1?'Oui':'Non',[],$teacherLanguage)],$teacherLanguage));
         }catch(Throwable $exception){error_log('Notification student.validated non créée : '.$exception->getMessage());}
         flash('Étape envoyée à votre enseignant. Bravo pour ce pas !');
         redirect('learn', ['item'=>$itemId]);
@@ -848,10 +848,28 @@ function handle_action(string $action): never
         header('Location: '.route('learn',['item'=>$itemId]).'#qcm-'.rawurlencode($key));exit;
     }
 
+    if($action==='save_activity_grades'){
+        header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: private, no-store');
+        if($user['role']!=='teacher'){http_response_code(403);echo json_encode(['error'=>t('Accès interdit.')]);exit;}
+        try{
+            $rows=json_decode((string)($_POST['rows']??''),true,32,JSON_THROW_ON_ERROR);
+            if(!is_array($rows)||!array_is_list($rows))throw new InvalidArgumentException('Données de saisie invalides.');
+            $result=activity_grades_save(db(),(int)($_POST['item_id']??0),(int)$user['id'],(string)($_POST['snapshot']??''),$rows);
+            foreach($result['changed'] as $change){
+                if($change['score']===null)continue;
+                try{enqueue('teacher.confirmed',$change['email'],t('Votre résultat pour :page a été mis à jour',['page'=>$result['item']['page_title']],normalize_language($change['language'])??'fr'),t($result['item']['is_evaluation']?'Éval. /10':(!empty($result['item']['self_evaluation_binary'])?'Oui/Non':'Autoéval. /3'),[],normalize_language($change['language'])??'fr').' : '.(!empty($result['item']['self_evaluation_binary'])?t($change['score']==1?'Oui':'Non',[],normalize_language($change['language'])??'fr'):$change['score']).($change['note']!==''?"\n\n".$change['note']:''));}catch(Throwable $error){error_log('Notification de saisie collective : '.$error->getMessage());}
+            }
+            echo json_encode(['snapshot'=>$result['snapshot'],'rows'=>array_map(static fn(array $row):array=>['enrollment'=>(int)$row['enrollment_id'],'score'=>$row['score']===null?'':(string)$row['score'],'note'=>$row['note'],'included'=>(bool)$row['included'],'state'=>$result['item']['is_evaluation']?($row['completed_at']?t('Réalisée'):null):t($row['teacher_validated_at']?'Confirmée':($row['student_validated_at']?'À confirmer':'En attente')),'date'=>progress_pdf_date($row['completed_at']?:$row['teacher_validated_at'],true)],$result['rows'])],JSON_THROW_ON_ERROR);
+        }catch(DomainException $error){http_response_code(409);echo json_encode(['error'=>t($error->getMessage())]);}
+        catch(InvalidArgumentException|JsonException $error){http_response_code(400);echo json_encode(['error'=>t($error instanceof JsonException?'Données de saisie invalides.':$error->getMessage())]);}
+        catch(Throwable $error){error_log('Activity grades: '.$error->getMessage());http_response_code(503);echo json_encode(['error'=>t('Enregistrement impossible. Vos saisies sont conservées.')]);}
+        exit;
+    }
+
     if ($action === 'teacher_validate' && $user['role'] === 'teacher') {
         $enrollmentId = (int) $_POST['enrollment_id'];
         $itemId = (int) $_POST['item_id'];
-        $context = one("SELECT e.*,s.email,s.name,s.language,pi.course_id,pi.is_evaluation,pi.self_evaluation_enabled,pi.evaluation_weight,p.title AS page_title,c.title AS course_title,pr.student_validated_at,COALESCE(pr.evaluation_included,1) AS evaluation_included
+        $context = one("SELECT e.*,s.email,s.name,s.language,pi.course_id,pi.is_evaluation,pi.self_evaluation_enabled,pi.self_evaluation_binary,pi.evaluation_weight,p.title AS page_title,c.title AS course_title,pr.student_validated_at,COALESCE(pr.evaluation_included,1) AS evaluation_included
             FROM enrollments e JOIN users s ON s.id=e.student_id JOIN pathway_items pi ON pi.id=? AND pi.course_id=e.course_id
             JOIN pages p ON p.id=pi.page_id JOIN courses c ON c.id=e.course_id LEFT JOIN progress pr ON pr.enrollment_id=e.id AND pr.pathway_item_id=pi.id WHERE e.id=? AND e.status='active' AND s.account_status='active'
             AND ((pi.access_mode='all' OR (pi.access_mode='restricted' AND EXISTS(SELECT 1 FROM pathway_item_students a WHERE a.pathway_item_id=pi.id AND a.student_id=s.id))) OR pi.is_evaluation=1)", [$itemId,$enrollmentId]);
@@ -879,7 +897,7 @@ function handle_action(string $action): never
             }
             if(!is_numeric($rawScore)||(float)$rawScore<0||(float)$rawScore>10){flash('La note doit être comprise entre 0 et 10.','error');redirect('student-detail',['enrollment'=>$enrollmentId]);}
             $score=round((float)$rawScore,2);
-        }elseif($selfEvaluation)$level=max(0,min(3,(int)($_POST['level']??0)));
+        }elseif($selfEvaluation){try{$level=self_evaluation_level($context,$_POST);}catch(InvalidArgumentException $error){flash($error->getMessage(),'error');redirect('student-detail',['enrollment'=>$enrollmentId]);}}
         $completedAt=!$selfEvaluation&&$isEvaluation?gmdate('Y-m-d H:i:s'):null;
         run("INSERT INTO progress(enrollment_id,pathway_item_id,teacher_level,evaluation_score,evaluation_included,teacher_note,teacher_validated_at,completed_at,updated_at)
             VALUES(?,?,?,?,?,?,strftime('%Y-%m-%d %H:%M:%f','now'),?,strftime('%Y-%m-%d %H:%M:%f','now'))
@@ -900,7 +918,7 @@ function handle_action(string $action): never
         $studentLanguage=normalize_language((string)($context['language']??''))??'fr';
         $resultText=$isEvaluation
             ?t('Note : :score/10 · pondération ×:weight.',['score'=>number_format((float)$score,2,',',''),'weight'=>number_format((float)$context['evaluation_weight'],1,',','')],$studentLanguage)
-            :($selfEvaluation?t('Niveau confirmé : :level/3.',['level'=>$level],$studentLanguage):t('Travail confirmé',[],$studentLanguage));
+            :($selfEvaluation?t(!empty($context['self_evaluation_binary'])?'Réponse confirmée : :answer.':'Niveau confirmé : :level/3.',['level'=>$level,'answer'=>t($level===1?'Oui':'Non',[],$studentLanguage)],$studentLanguage):t('Travail confirmé',[],$studentLanguage));
         enqueue('teacher.confirmed', $context['email'], t($isEvaluation?'Votre évaluation « :page » est notée':'Votre étape « :page » est confirmée',['page'=>$context['page_title']],$studentLanguage), $resultText.($teacherNote!==''?"\n\n".t('Note / Commentaire',[],$studentLanguage).' : '.$teacherNote:''));
         flash(t(!$isEvaluation&&!$selfEvaluation?'Travail confirmé':($isEvaluation?($rewardId?'Évaluation notée et encouragement attribué.':'Évaluation notée.') : ($rewardId ? 'Niveau confirmé et encouragement attribué.' : 'Niveau confirmé.'))));
         redirect('student-detail', ['enrollment'=>$enrollmentId]);
@@ -1068,7 +1086,7 @@ function handle_action(string $action): never
             else try{
                 db()->beginTransaction();
                 $position = (int)(one('SELECT COALESCE(MAX(position),0)+1 AS n FROM pathway_items WHERE course_id=?',[$courseId])['n']);
-                run('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,evaluation_weight,self_evaluation_enabled,event_data,is_controlled_exercise) VALUES(?,?,?,?,?,?,?,?,?)', [$courseId,$pageId,$position,$deadline,$isEvaluation,$isEvaluation?$weight:1,$selfEvaluation,$eventData,(int)(($_POST['item_type']??'')==='controlled')]);
+                run('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,evaluation_weight,self_evaluation_enabled,event_data,is_controlled_exercise,self_evaluation_binary) VALUES(?,?,?,?,?,?,?,?,?,?)', [$courseId,$pageId,$position,$deadline,$isEvaluation,$isEvaluation?$weight:1,$selfEvaluation,$eventData,(int)(($_POST['item_type']??'')==='controlled'),(int)(($_POST['item_type']??'')==='binary')]);
                 db()->commit();flash('Page ajoutée au parcours.');
             }catch(Throwable $exception){if(db()->inTransaction())db()->rollBack();throw $exception;}
             finally{release_edit_locks(db(),(int)$user['id'],'course_structure',$courseId);}
@@ -1193,16 +1211,17 @@ function handle_action(string $action): never
             }
             try{[$isEvaluation,$selfEvaluation,$eventData]=pathway_type_settings($_POST,$item);}catch(InvalidArgumentException $exception){flash($exception->getMessage(),'error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
             $controlled=(int)(($_POST['item_type']??'')==='controlled');
-            $typeChanged=pathway_item_type($item)!==pathway_item_type(['is_evaluation'=>$isEvaluation,'is_controlled_exercise'=>$controlled,'self_evaluation_enabled'=>$selfEvaluation,'event_data'=>$eventData]);
+            $binary=(int)(($_POST['item_type']??'')==='binary');
+            $typeChanged=pathway_item_type($item)!==pathway_item_type(['is_evaluation'=>$isEvaluation,'is_controlled_exercise'=>$controlled,'self_evaluation_enabled'=>$selfEvaluation,'self_evaluation_binary'=>$binary,'event_data'=>$eventData]);
             if($typeChanged&&$item['is_evaluation']&&empty($_POST['confirm_type_reset'])){
                 flash('Confirmez la suppression des notes et résultats avant de quitter le type Évaluation.','error');
                 redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);
             }
             $weight=normalize_evaluation_weight($_POST['evaluation_weight']??1);
             if($isEvaluation&&$weight===null){flash('Choisissez une pondération valide.','error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
-            try{QuizAttempts::transaction(db(),function()use($id,$revision,$deadline,$isEvaluation,$selfEvaluation,$eventData,$controlled,$typeChanged,$weight,$accessMode,$frameworkTracking,$allowedStudents,$item){
-            $update=db()->prepare("UPDATE pathway_items SET deadline=?,is_evaluation=?,self_evaluation_enabled=?,evaluation_weight=?,instructions=?,access_mode=?,framework_tracking_enabled=?,event_data=?,is_controlled_exercise=?,quiz_revision=quiz_revision+?,revision=revision+1,updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=? AND revision=?");
-            $update->execute([$deadline,$isEvaluation,$selfEvaluation,$isEvaluation?$weight:1,trim((string)$_POST['instructions']),$accessMode,$frameworkTracking,$eventData,$controlled,(int)$typeChanged,$id,$revision]);
+            try{QuizAttempts::transaction(db(),function()use($id,$revision,$deadline,$isEvaluation,$selfEvaluation,$eventData,$controlled,$binary,$typeChanged,$weight,$accessMode,$frameworkTracking,$allowedStudents,$item){
+            $update=db()->prepare("UPDATE pathway_items SET deadline=?,is_evaluation=?,self_evaluation_enabled=?,evaluation_weight=?,instructions=?,access_mode=?,framework_tracking_enabled=?,event_data=?,is_controlled_exercise=?,self_evaluation_binary=?,quiz_revision=quiz_revision+?,revision=revision+1,updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=? AND revision=?");
+            $update->execute([$deadline,$isEvaluation,$selfEvaluation,$isEvaluation?$weight:1,trim((string)$_POST['instructions']),$accessMode,$frameworkTracking,$eventData,$controlled,$binary,(int)$typeChanged,$id,$revision]);
             if($update->rowCount()!==1)throw new InvalidArgumentException('Cette étape a été modifiée par un autre enseignant.');
             if($typeChanged)QuizAttempts::clear(db(),$id);
             if($isEvaluation!==(int)$item['is_evaluation'])run("UPDATE progress SET teacher_level=NULL,evaluation_score=NULL,teacher_note='',teacher_validated_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE pathway_item_id=?",[$id]);
@@ -1212,7 +1231,7 @@ function handle_action(string $action): never
             }
             if($isEvaluation&& !$selfEvaluation && ($isEvaluation!==(int)$item['is_evaluation']))run('UPDATE progress SET completed_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE pathway_item_id=? AND teacher_validated_at IS NULL',[$id]);
             run('DELETE FROM item_skills WHERE pathway_item_id=?',[$id]);
-            foreach ((array)($_POST['skills']??[]) as $v) run('INSERT INTO item_skills SELECT ?,id FROM course_skills WHERE id=? AND course_id=?',[$id,(int)$v,$item['course_id']]);
+            foreach (($binary||$eventData!==null?[]:(array)($_POST['skills']??[])) as $v) run('INSERT INTO item_skills SELECT ?,id FROM course_skills WHERE id=? AND course_id=?',[$id,(int)$v,$item['course_id']]);
             run('DELETE FROM pathway_item_students WHERE pathway_item_id=?',[$id]);
             foreach($allowedStudents as $studentId)run('INSERT INTO pathway_item_students(pathway_item_id,student_id) VALUES(?,?)',[$id,$studentId]);
             });}catch(InvalidArgumentException $error){flash($error->getMessage(),'error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
