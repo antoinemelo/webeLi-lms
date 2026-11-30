@@ -11,14 +11,31 @@
   }));
   let original = JSON.stringify(rows()), saving = false;
   const dirty = () => JSON.stringify(rows()) !== original;
+  const setScore = (row, value) => {
+    row.querySelector('[data-grade-score]').value = value;
+    row.querySelectorAll('[data-grade-choice]').forEach(choice => { choice.checked = choice.value === value; });
+  };
+  const clearStatus = () => { status.textContent = ''; status.className = ''; };
+  elements.forEach(row => {
+    row.querySelectorAll('[data-grade-choice]').forEach(choice => {
+      choice.addEventListener('change', () => {
+        if (saving || !choice.checked) return;
+        setScore(row, choice.value); clearStatus();
+      });
+    });
+    row.querySelector('[data-grade-clear]')?.addEventListener('click', () => {
+      if (saving || row.querySelector('[data-grade-score]').disabled) return;
+      setScore(row, ''); clearStatus();
+    });
+  });
   form.querySelectorAll('[data-grade-all]').forEach(button => {
     button.addEventListener('click', () => {
       if (saving) return;
       elements.forEach(row => {
         const input = row.querySelector('[data-grade-score]');
-        if (!input.disabled) { input.value = button.dataset.gradeAll; input.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (!input.disabled) setScore(row, button.dataset.gradeAll);
       });
-      status.textContent = ''; status.className = '';
+      clearStatus();
     });
   });
   window.addEventListener('beforeunload', event => {
@@ -48,7 +65,7 @@
       const saved = new Map(result.rows.map(row => [row.enrollment, row]));
       for (const row of elements) {
         const value = saved.get(Number(row.dataset.gradeRow));
-        row.querySelector('[data-grade-score]').value = value.score;
+        setScore(row, value.score);
         row.querySelector('[data-grade-note]').value = value.note;
         const inclusion = row.querySelector('[data-grade-included]');
         if (inclusion) inclusion.checked = value.included;

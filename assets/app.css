@@ -911,8 +911,11 @@ h1{font-size:2.25rem}
 .pathway-ungroup-drop{display:none}
 .pathway-sorting .pathway-ungroup-drop{display:block}
 .pathway-group-drop{outline:2px solid var(--purple);outline-offset:-2px;background:var(--purple-soft)}
-.pathway-group-choice{min-width:15rem;max-width:calc(100vw - 3rem)}
-.pathway-group-choice select{max-width:100%}
+.row-actions .pathway-actions-menu .dropdown-menu{min-width:min(19rem,calc(100vw - 2rem));max-width:calc(100vw - 2rem)}
+.row-actions .pathway-group-choice{display:flex;flex-direction:column;align-items:stretch;gap:.65rem;min-width:0;width:100%;max-width:calc(100vw - 3rem);padding:.65rem .75rem}
+.pathway-group-choice .field{min-width:0;margin:0}
+.pathway-group-choice select{width:100%;max-width:100%;text-overflow:ellipsis}
+.row-actions .pathway-group-choice .button{display:inline-flex;width:100%;height:auto;min-height:2.75rem;padding:.55rem .75rem}
 .pathway-group-add{margin-top:.75rem}
 .pathway-group-dragging{opacity:.4}
 .pathway-root-before,.pathway-root-after{position:relative}
@@ -1022,4 +1025,15 @@ h1{font-size:2.25rem}
 .activity-grades-actions{display:flex;gap:.75rem;position:sticky;bottom:1rem;z-index:5;padding:1rem 0;background:var(--page,#f7f7fb)}
 @media(max-width:700px){.activity-grades-table{overflow:visible;border:0;background:transparent}.activity-grades-table table,.activity-grades-table tbody,.activity-grades-table tr,.activity-grades-table td{display:block;min-width:0!important;width:100%!important}.activity-grades-table thead{display:none}.activity-grades-table tr{border:1px solid var(--line);border-radius:1rem;background:white;overflow:hidden;margin-bottom:1rem}.activity-grades-table td{padding:.8rem 1rem}.activity-grades-table td:last-child{border:0}.activity-grades-table td[data-label]:before{content:attr(data-label);display:block;font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:.4rem}.activity-grades-table input{font-size:1rem}.activity-grades-actions{bottom:calc(4.5rem + env(safe-area-inset-bottom));padding:.75rem}.activity-grades-actions>.button{flex:1;justify-content:center}}
 
-.activity-grades-actions>.button{display:inline-flex;align-items:center;gap:.45rem}
+.activity-grades-actions>.button,[data-activity-grades] [data-grade-all]{display:inline-flex;align-items:center;gap:.45rem}
+.activity-grade-picker{min-width:0;margin:.6rem 0 0;padding:0;border:0}
+.activity-grade-picker legend{float:none;width:auto;margin:0 0 .35rem;font-size:.8rem}
+.activity-grade-options{display:flex;flex-wrap:wrap;gap:.35rem}
+.activity-grade-option{position:relative;flex:1 0 2.75rem;min-width:0}
+.activity-grade-option input{position:absolute;opacity:0;width:1px;height:1px}
+.activity-grade-option span{display:flex;align-items:center;justify-content:center;min-height:2.75rem;padding:.4rem;border:1px solid var(--line);border-radius:.65rem;font-size:1rem;font-weight:700;cursor:pointer}
+.activity-grade-option input:checked+span{border-color:var(--purple);background:var(--purple-soft);color:var(--purple);box-shadow:inset 0 0 0 1px var(--purple)}
+.activity-grade-option input:focus-visible+span{outline:3px solid var(--purple);outline-offset:2px}
+.activity-grade-option input:disabled+span{opacity:.5;cursor:default}
+.activity-grade-clear{min-height:2.75rem;padding:.35rem 0;border:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:.2em}
+.activity-grade-clear:disabled{opacity:.5;cursor:default}
