@@ -16,7 +16,7 @@ function forms_browser_secret(bool $create=false): string
 function questionnaire_assets(): string
 {
     static $sent=false;if($sent)return '';$sent=true;
-    return '<link rel="stylesheet" href="assets/forms.css?v=1"><script src="assets/forms.js?v=1" defer></script>';
+    return '<link rel="stylesheet" href="assets/forms.css?v=1"><script src="assets/forms.js?v=2" defer></script>';
 }
 function render_questionnaire_static(array $section): string
 {
@@ -52,7 +52,7 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
         }elseif($q['kind']==='paragraphe')$html.='<textarea class="form-control" name="'.$name.'" rows="3" maxlength="4000" aria-label="'.e($q['title']).'"'.$required.'></textarea>';
         else{
             $type=match($q['kind']){'courriel'=>'email','nombre'=>'number','date'=>'date',default=>'text'};
-            $html.='<input class="form-control" type="'.$type.'" name="'.$name.'" maxlength="500" aria-label="'.e($q['title']).'"'.($type==='number'?' step="any"':'').$required.'>';
+            $html.='<input class="form-control" type="'.$type.'" name="'.$name.'" maxlength="500" aria-label="'.e($q['title']).'"'.($q['kind']==='majuscules'?' data-uppercase autocapitalize="characters"':'').($type==='number'?' step="any"':'').$required.'>';
         }
         $html.='</fieldset>';
     }

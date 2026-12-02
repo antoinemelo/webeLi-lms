@@ -20,16 +20,22 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
     $examples['qcm_adap']=implode("\n",[':::qcm_adap['.t('Domaine').']['.t('Thématique').']',
         '# '.t('Question'),'$ '.t('Explication facultative de la réponse attendue.'),'[1][120][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),'[-] '.t('Réponse neutre'),
         '', '# '.t('Autre question'),'[2][60][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),':::']);
-    foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[unique]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[multiple]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[paragraphe][facultatif]',':::']);
+    foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[u]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[m]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[p][f]',':::']);
+    $modes=[
+        'qcm'=>[t('Classique'),':::qcm'],
+        'qcm_strict'=>[t('Strict'),':::qcm_strict'],
+        'qcm_classe'=>[t('En classe'),':::qcm_classe'],
+        'qcm_adap'=>[t('Adaptatif'),':::qcm_adap'],
+        'form_na'=>[t('Formulaire nominatif'),':::form_na'],
+        'form_xy'=>[t('Formulaire anonyme'),':::form_xy'],
+    ];
+    if(AdaptiveQcm::enabled())$modes['adaptive_settings']=[t('QCM adaptatif : réservoir et réglages'),''];
+    $collator=class_exists('Collator')?new Collator(locale_code()):null;
+    if($collator)$collator->setStrength(Collator::PRIMARY);
+    uasort($modes,static fn(array $left,array $right):int=>$collator?$collator->compare($left[0],$right[0]):strnatcasecmp($left[0],$right[0]));
     ?><div class="modal-body qcm-authoring-modal" data-qcm-labels="<?=e(json_encode(Qcm::uiLabels(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>" data-qcm-examples="<?=e(json_encode($examples,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
       <label class="field" for="qcm-example-mode"><span><?=e(t('Mode du questionnaire'))?></span><select id="qcm-example-mode" data-qcm-example-mode>
-        <option value="qcm"><?=e(t('Classique'))?> · :::qcm</option>
-        <option value="qcm_strict"><?=e(t('Strict'))?> · :::qcm_strict</option>
-        <option value="qcm_classe"><?=e(t('En classe'))?> · :::qcm_classe</option>
-        <option value="qcm_adap"><?=e(t('Adaptatif'))?> · :::qcm_adap</option>
-        <option value="form_na"><?=e(t('Formulaire nominatif'))?> · :::form_na</option>
-        <option value="form_xy"><?=e(t('Formulaire anonyme'))?> · :::form_xy</option>
-        <?php if(AdaptiveQcm::enabled()): ?><option value="adaptive_settings"><?=e(t('QCM adaptatif : réservoir et réglages'))?></option><?php endif; ?>
+        <?php foreach($modes as $mode=>[$label,$marker]): ?><option value="<?=e($mode)?>" <?=$mode==='qcm'?'selected':''?>><?=e($label)?><?=$marker!==''?' · '.e($marker):''?></option><?php endforeach; ?>
       </select></label>
       <div data-qcm-examples-panel>
       <p data-qcm-mode-help="qcm"><?=e(t('Questionnaire individuel dans la page, avec le fonctionnement habituel.'))?></p>
@@ -41,9 +47,10 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
       <div data-form-help hidden>
         <p><?=e(t('Les formulaires conservent les réponses, sans note ni correction. Un envoi est définitif.'))?></p>
         <p><?=e(t('form_na exige une connexion et reprend automatiquement le nom du compte, y compris par un lien externe. form_xy ne rattache pas les réponses au compte et peut être proposé sans connexion en Utilisation externe.'))?></p>
-        <p><?=e(t('Sous chaque question #, choisissez [texte], [paragraphe], [prenom], [nom], [courriel], [nombre], [date], [unique] ou [multiple]. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
+        <p><?=e(t('Sous chaque question #, choisissez [t] pour un texte court, [c] pour un texte court en majuscules, [p] pour un paragraphe, [@] pour un courriel, [n] pour un nombre, [d] pour une date, [u] pour un choix unique ou [m] pour plusieurs choix. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
         <p><?=e(t('Pour les choix, ajoutez une ligne [-] par proposition. Il n’y a aucune bonne ou mauvaise réponse. Les marques [v] et [x] sont aussi acceptées comme simples choix, sans correction.'))?></p>
-        <p><?=e(t('Les questions sont obligatoires. Ajoutez [facultatif] au type pour rendre une question facultative, par exemple [texte][facultatif]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
+        <p><?=e(t('Le type [c] affiche et enregistre le texte en majuscules, y compris les lettres accentuées.'))?></p>
+        <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [t][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
         <p><?=e(t('Un formulaire accepte 50 questions au maximum, 30 choix par question, 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
         <p><?=e(t('Les réponses se consultent avec Réponses aux formulaires : dans le menu de l’étape pour un parcours, dans l’éditeur pour les réponses externes. Elles sont exportables en PDF et CSV.'))?></p>
         <p><?=e(t('Une modification conserve les anciennes réponses avec leurs questions d’origine. Elle ne permet pas de répondre à nouveau : créez un nouveau bloc pour une nouvelle collecte.'))?></p>

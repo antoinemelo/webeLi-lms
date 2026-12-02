@@ -59,7 +59,7 @@ return [
             'id'=>'preparer-qcm-adaptatif', 'title'=>'Préparer un QCM adaptatif',
             'lead'=>'Une question à la fois, choisie selon les réponses précédentes. Le réservoir comprend uniquement les blocs adaptatifs de la page et les QCM tiers que vous y ajoutez.',
             'cards'=>[
-                ['title'=>'1. Écrire le réservoir', 'html'=>'<p>Dans un bloc <strong>Texte Markdown</strong>, collez vos questions. Le bouton <strong>Créer un QCM en Markdown</strong> propose le mode <strong>Adaptatif</strong> et un exemple à copier. Le domaine précède la thématique :</p><pre>:::qcm_adap[Finance][Transitoires]
+                ['title'=>'1. Écrire le réservoir', 'html'=>'<p>Dans un bloc <strong>Texte Markdown</strong>, collez vos questions. Le bouton <strong>Créer un questionnaire en Markdown</strong> propose le mode <strong>Adaptatif</strong> et un exemple à copier. Le domaine précède la thématique :</p><pre>:::qcm_adap[Finance][Transitoires]
 # Intitulé de la question
 $ Explication facultative
 [2][60][-][0][0]
@@ -67,7 +67,7 @@ $ Explication facultative
 [x] Réponse fausse
 :::</pre><p>La ligne facultative <code>$</code> apparaît en <em>italique</em> dans le corrigé final seulement pour une réponse non entièrement correcte. Rédigez-la avant les choix, en texte simple.</p>'],
                 ['title'=>'2. Lire les cinq paramètres', 'html'=>'<p><code>[2][60][-][0][0]</code> signifie : <strong>niveau 2</strong>, <strong>60 secondes maximum</strong>, temps moyen encore inconnu, aucune présentation contrôlée, aucune réponse juste.</p><p>Vous fixez le niveau (0–3) et le temps maximal. Le système calcule les trois derniers champs : initialisez-les à <code>[-][0][0]</code>. Les cinq champs sont obligatoires.</p>'],
-                ['title'=>'3. Régler et proposer l’activité', 'html'=>'<p>Fixez la <strong>durée estimée du contenu</strong> en minutes : elle limite le test. Enregistrez, puis ouvrez <strong>Créer un QCM en Markdown</strong> et choisissez <strong>QCM adaptatif : réservoir et réglages</strong> dans le menu. Le niveau initial y détermine la première question.</p><p>Dans le parcours : <strong>Consultation simple</strong> pour s’entraîner sans calibrer ; <strong>Exercice contrôlé</strong> pour calibrer sans note ; <strong>Évaluation</strong> pour noter et calibrer, avec une tentative.</p><p>Dans l’<strong>Aperçu apprenant</strong>, choisissez <strong>Commencer le test</strong>. Vous pouvez recommencer librement, sans modifier les résultats ni les statistiques.</p>'],
+                ['title'=>'3. Régler et proposer l’activité', 'html'=>'<p>Fixez la <strong>durée estimée du contenu</strong> en minutes : elle limite le test. Enregistrez, puis ouvrez <strong>Créer un questionnaire en Markdown</strong> et choisissez <strong>QCM adaptatif : réservoir et réglages</strong> dans le menu. Le niveau initial y détermine la première question.</p><p>Dans le parcours : <strong>Consultation simple</strong> pour s’entraîner sans calibrer ; <strong>Exercice contrôlé</strong> pour calibrer sans note ; <strong>Évaluation</strong> pour noter et calibrer, avec une tentative.</p><p>Dans l’<strong>Aperçu apprenant</strong>, choisissez <strong>Commencer le test</strong>. Vous pouvez recommencer librement, sans modifier les résultats ni les statistiques.</p>'],
             ],
             'tip_title'=>'Deux durées différentes', 'tip'=>'Avec un contenu estimé à 10 minutes et des questions limitées à 60 secondes, le test dure au maximum 10 minutes. Il peut finir plus tôt si toutes les questions ont été utilisées. Chaque question ne revient qu’une fois.',
         ],
@@ -116,21 +116,21 @@ $ Explication facultative
             'id'=>'formulaires', 'title'=>'Recueillir des réponses avec un formulaire',
             'lead'=>'Les formulaires conservent les réponses données. Ils ne calculent aucune note et ne modifient pas les statistiques des QCM.',
             'cards'=>[
-                ['title'=>'Choisir le mode', 'html'=>'<p>Dans <strong>Créer un QCM en Markdown</strong>, choisissez <strong>Formulaire nominatif</strong> (<code>:::form_na</code>) ou <strong>Formulaire anonyme</strong> (<code>:::form_xy</code>). Le mode nominatif exige une connexion et reprend automatiquement le nom du compte. Par un lien externe, une personne non connectée doit se connecter avant de répondre. Le mode anonyme ne rattache aucune réponse au compte connecté.</p>'],
+                ['title'=>'Choisir le mode', 'html'=>'<p>Dans <strong>Créer un questionnaire en Markdown</strong>, choisissez <strong>Formulaire nominatif</strong> (<code>:::form_na</code>) ou <strong>Formulaire anonyme</strong> (<code>:::form_xy</code>). Le mode nominatif exige une connexion et reprend automatiquement le nom du compte. Par un lien externe, une personne non connectée doit se connecter avant de répondre. Le mode anonyme ne rattache aucune réponse au compte connecté.</p>'],
                 ['title'=>'Écrire les questions', 'html'=>'<pre>:::form_xy[Votre avis]
 # Quel support préférez-vous ?
-[unique]
+[u]
 [-] Texte
 [-] Illustration
 
 # Quels sujets souhaitez-vous approfondir ?
-[multiple]
+[m]
 [-] Théorie
 [-] Pratique
 
 # Une suggestion ?
-[paragraphe][facultatif]
-:::</pre><p>Sous chaque question <code>#</code>, indiquez <code>[texte]</code>, <code>[paragraphe]</code>, <code>[prenom]</code>, <code>[nom]</code>, <code>[courriel]</code>, <code>[nombre]</code>, <code>[date]</code>, <code>[unique]</code> ou <code>[multiple]</code>. Sans type, un champ texte est proposé ; si des choix sont présents, ils sont à choix unique. Ajoutez <code>[facultatif]</code> au type pour rendre une réponse facultative. Chaque choix commence par <code>[-]</code> ; les marques <code>[v]</code> et <code>[x]</code> sont également acceptées, sans signification de correction.</p><p>Le titre entre crochets après le marqueur est facultatif. Maximum : 50 questions, 30 choix par question, 500 caractères par réponse courte et 4 000 par paragraphe.</p>'],
+[p][f]
+:::</pre><p>Sous chaque question <code>#</code>, indiquez <code>[t]</code> pour un texte court, <code>[c]</code> pour un texte court affiché et enregistré en majuscules, <code>[p]</code> pour un paragraphe, <code>[@]</code> pour un courriel, <code>[n]</code> pour un nombre, <code>[d]</code> pour une date, <code>[u]</code> pour un choix unique ou <code>[m]</code> pour plusieurs choix. Sans type, un champ texte est proposé ; si des choix sont présents, ils sont à choix unique. Ajoutez <code>[f]</code> au type pour rendre une réponse facultative. Chaque choix commence par <code>[-]</code> ; les marques <code>[v]</code> et <code>[x]</code> sont également acceptées, sans signification de correction.</p><p>Le titre entre crochets après le marqueur est facultatif. Maximum : 50 questions, 30 choix par question, 500 caractères par réponse courte et 4 000 par paragraphe.</p>'],
             ],
             'tip_title'=>'Préparer une nouvelle collecte', 'tip'=>'Utilisez un formulaire par bloc Markdown pour faciliter son suivi. Pour recommencer une collecte, créez un nouveau bloc.',
         ],

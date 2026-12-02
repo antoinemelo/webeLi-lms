@@ -343,7 +343,7 @@ La durée estimée du contenu reste la limite totale. Une reprise dans le même 
 
 #### Préparer un QCM adaptatif
 
-Dans l’éditeur de page, ouvrez **Créer un QCM en Markdown** (icône de questionnaire près du titre), sélectionnez **Adaptatif**, puis **Copier l’exemple**. Collez-le dans un bloc **Texte Markdown** et adaptez les questions. Le modal détaille les paramètres, les durées et le score ; son lien ouvre la page correspondante du guide dans un autre onglet.
+Dans l’éditeur de page, ouvrez **Créer un questionnaire en Markdown** (icône de questionnaire près du titre), sélectionnez **Adaptatif**, puis **Copier l’exemple**. Collez-le dans un bloc **Texte Markdown** et adaptez les questions. Le modal détaille les paramètres, les durées et le score ; son lien ouvre la page correspondante du guide dans un autre onglet.
 
 ```text
 :::qcm_adap[Finance et comptabilité][Transitoires]
@@ -358,7 +358,7 @@ $ Explication facultative de la réponse attendue
 Sous chaque question, les **cinq champs obligatoires** indiquent : niveau enseignant (0 à 3), temps maximal en secondes, temps moyen observé, nombre de présentations et de réponses justes en évaluation ou exercice contrôlé. Pour une nouvelle question, utilisez `[-][0][0]` pour les trois derniers champs ; ils sont calculés et actualisés par le système. `[2][60]` seul ne suffit pas. La ligne `$` peut être placée avant ou après les cinq paramètres, toujours avant le premier choix et au maximum une fois par question. L’explication adaptative est affichée uniquement dans le corrigé final, sous le score. Une modification de l’énoncé, d’une proposition, de sa correction ou du délai crée une version sans observations, qui repart de l’estimation du niveau enseignant ; une modification de l’explication ne crée pas de version statistique. Les nouveaux départs utilisent l’explication à jour ; une tentative en cours conserve sa copie. Les marqueurs `[v]`, `[x]` et `[-]` conservent leur sens habituel.
 
 1. Fixez la **durée estimée du contenu**, en minutes : elle limite l’activité entière, indépendamment du délai propre à chaque question.
-2. Enregistrez la page, puis ouvrez **Créer un QCM en Markdown** et sélectionnez **QCM adaptatif : réservoir et réglages** dans le menu déroulant. Cette entrée regroupe le niveau initial et les statistiques des questions enregistrées. Enregistrer le niveau ne recharge pas la page et conserve la saisie du contenu en cours. Le niveau initial sert à choisir la première question ; les suivantes dépendent des taux de réussite.
+2. Enregistrez la page, puis ouvrez **Créer un questionnaire en Markdown** et sélectionnez **QCM adaptatif : réservoir et réglages** dans le menu déroulant. Cette entrée regroupe le niveau initial et les statistiques des questions enregistrées. Enregistrer le niveau ne recharge pas la page et conserve la saisie du contenu en cours. Le niveau initial sert à choisir la première question ; les suivantes dépendent des taux de réussite.
 3. Ajoutez la page au parcours. Une étape ordinaire propose un **entraînement** renouvelable, sans alimenter les statistiques. Une étape **Exercice contrôlé** actualise les statistiques sans conserver de note ; une étape **Évaluation** conserve le résultat et autorise une tentative par apprenant.
 4. Pour compléter le réservoir, ajoutez explicitement un bloc **QCM tiers** avec le lien de partage d’un collègue de la même installation. Le mode **Contenu partagé** doit être autorisé. Aucun autre contenu n’est recherché automatiquement.
 

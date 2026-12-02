@@ -3,6 +3,18 @@
   document.querySelectorAll('[data-questionnaire]').forEach(form => {
     if (form.dataset.bound) return;
     form.dataset.bound = '1';
+    form.querySelectorAll('[data-uppercase]').forEach(field => {
+      const uppercase = () => {
+        const value = field.value, start = field.selectionStart, end = field.selectionEnd;
+        const normalized = value.toUpperCase();
+        if (normalized === value) return;
+        const direction = field.selectionDirection;
+        field.value = normalized;
+        if (start !== null && end !== null) field.setSelectionRange(value.slice(0, start).toUpperCase().length, value.slice(0, end).toUpperCase().length, direction);
+      };
+      field.addEventListener('input', event => { if (!event.isComposing) uppercase(); });
+      field.addEventListener('compositionend', uppercase);
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const button = form.querySelector('button[type="submit"]');

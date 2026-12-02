@@ -4,7 +4,7 @@ Chaque activité utilise exclusivement les questions adaptatives de sa page et l
 
 ## Préparer et voir les questions
 
-Dans **Créer un QCM en Markdown**, choisir **Adaptatif**, puis copier l’exemple dans un bloc Markdown. Prévoir au moins cinq questions distinctes et assez de temps pour les traiter.
+Dans **Créer un questionnaire en Markdown**, choisir **Adaptatif**, puis copier l’exemple dans un bloc Markdown. Prévoir au moins cinq questions distinctes et assez de temps pour les traiter.
 
 ```text
 :::qcm_adap[Finance][Transitoires]

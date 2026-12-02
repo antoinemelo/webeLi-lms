@@ -49,6 +49,7 @@ final class QuestionnaireForms
 
     public static function parse(string $source): array
     {
+        $types=['t'=>'texte','c'=>'majuscules','p'=>'paragraphe','@'=>'courriel','n'=>'nombre','d'=>'date','u'=>'unique','m'=>'multiple'];
         $questions=[];$current=null;$valid=true;
         foreach(explode("\n",$source) as $line){
             $line=trim($line);if($line==='')continue;
@@ -57,9 +58,9 @@ final class QuestionnaireForms
                 $current=['title'=>trim($m[1]),'kind'=>'texte','required'=>true,'choices'=>[]];continue;
             }
             if($current===null){$valid=false;continue;}
-            if(preg_match('/^\[(texte|paragraphe|courriel|nombre|date|prenom|nom|unique|multiple)\](\[facultatif\])?$/u',$line,$m)){
+            if(preg_match('/^\[([tcp@ndum])\](\[f\])?$/u',$line,$m)){
                 if(isset($current['typed'])){$valid=false;continue;}
-                $current['typed']=true;$current['kind']=$m[1];$current['required']=empty($m[2]);continue;
+                $current['typed']=true;$current['kind']=$types[$m[1]];$current['required']=empty($m[2]);continue;
             }
             if(preg_match('/^\[(?:-| |v|x)\]\s+(.+)$/u',$line,$m)){$current['choices'][]=trim($m[1]);continue;}
             $valid=false;
@@ -131,6 +132,7 @@ final class QuestionnaireForms
                 if($value===null)$value='';
                 if(!is_string($value)||!mb_check_encoding($value,'UTF-8')||str_contains($value,"\0"))throw new InvalidArgumentException('Texte invalide.');
                 $value=trim(str_replace(["\r\n","\r"],"\n",$value));
+                if($q['kind']==='majuscules')$value=mb_strtoupper($value,'UTF-8');
                 if(mb_strlen($value)>($q['kind']==='paragraphe'?4000:500))throw new InvalidArgumentException('Réponse trop longue.');
                 if($value===''&&$q['required'])throw new InvalidArgumentException('Répondez aux questions obligatoires.');
                 if($value!==''&&$q['kind']==='courriel'&&!filter_var($value,FILTER_VALIDATE_EMAIL))throw new InvalidArgumentException('Courriel invalide.');
