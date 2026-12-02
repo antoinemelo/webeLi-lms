@@ -4,6 +4,8 @@ declare(strict_types=1);
 require_once __DIR__.'/QuizAttempts.php';
 
 require_once __DIR__.'/AdaptiveQcm.php';
+require_once __DIR__.'/QuestionnaireForms.php';
+require_once __DIR__.'/QuestionnaireFormViews.php';
 
 final class Qcm
 {
@@ -14,26 +16,30 @@ final class Qcm
     {
         if(preg_match('/^\s*:::qcm_tiers\b/u',$source))return [['type'=>'reference','source'=>$source,'valid'=>AdaptiveQcm::reference($source)!==null]];
         $lines=explode("\n",str_replace(["\r\n","\r"],"\n",$source));
-        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$mode='classic';$domain='';$theme='';$validHeader=true;
+        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$formIndex=0;$formTitle='';$mode='classic';$domain='';$theme='';$validHeader=true;
         $flushMarkdown=static function()use(&$sections,&$markdown):void{
             $text=trim(implode("\n",$markdown));$markdown=[];
             if($text!=='')$sections[]=['type'=>'markdown','source'=>$text];
         };
         foreach($lines as $line){
+            if(!$inQuiz&&preg_match('/^\s*:::\s*(form_na|form_xy)(?:\[([^\]\r\n]{1,150})\])?\s*$/u',$line,$opening)){
+                $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=$opening[1];$formTitle=trim($opening[2]??'');continue;
+            }
+            if(!$inQuiz&&preg_match('/^\s*:::\s*form_(?:na|xy)\b/u',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=false;$mode='form_xy';$formTitle='';continue;}
             if(!$inQuiz&&preg_match('/^\s*:::\s*qcm(_strict|_classe|_adap|_adaptatif)?(?:\[([^\]\r\n]{1,100})\]\[([^\]\r\n]{1,100})\])?\s*$/iu',$line,$opening)){
                 $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=match(mb_strtolower($opening[1]??'')){ '_strict'=>'strict','_classe'=>'classe','_adap','_adaptatif'=>'adaptive',default=>'classic' };$domain=trim($opening[2]??'');$theme=trim($opening[3]??'');continue;
             }
             if(!$inQuiz&&preg_match('/^\s*:::\s*qcm_(?:adap|adaptatif)\b/iu',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$mode='adaptive';$validHeader=false;$domain='';$theme='';continue;}
             if($inQuiz&&preg_match('/^\s*:::\s*$/u',$line)){
-                $raw=trim(implode("\n",$quiz));$parsed=$mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw);
-                $sections[]=['type'=>$mode==='adaptive'?'adaptive':'qcm','mode'=>$mode,'domain'=>$domain,'theme'=>$theme,'source'=>$raw,'index'=>$quizIndex++,'valid'=>$validHeader&&$parsed['valid'],'questions'=>$parsed['questions']];
+                $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse($raw):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
+                $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'domain'=>$domain,'theme'=>$theme,'source'=>$raw,'index'=>$isForm?$formIndex++:$quizIndex++,'valid'=>$validHeader&&$parsed['valid'],'questions'=>$parsed['questions']];
                 $quiz=[];$inQuiz=false;continue;
             }
             if($inQuiz)$quiz[]=$line;else $markdown[]=$line;
         }
         if($inQuiz){
-            $raw=trim(implode("\n",$quiz));$parsed=$mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw);
-            $sections[]=['type'=>$mode==='adaptive'?'adaptive':'qcm','mode'=>$mode,'source'=>$raw,'index'=>$quizIndex,'valid'=>false,'questions'=>$parsed['questions']];
+            $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse($raw):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
+            $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'source'=>$raw,'index'=>$isForm?$formIndex:$quizIndex,'valid'=>false,'questions'=>$parsed['questions']];
         }
         $flushMarkdown();
         return $sections;
@@ -58,6 +64,7 @@ final class Qcm
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='form'){$html[]=render_questionnaire_form($section,$blockId,$itemId);continue;}
             if(in_array($section['type'],['adaptive','reference'],true))continue;
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}
             if(empty($section['valid'])){$html[]='<section class="qcm-card qcm-invalid"><b>'.e(t('QCM incomplet')).'</b><p>'.e(t('Ce questionnaire doit être corrigé par l’équipe enseignante.')).'</p></section>';continue;}
@@ -75,6 +82,7 @@ final class Qcm
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='form'){$html[]=render_questionnaire_static($section);continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){$html[]='<p>'.e(t('QCM adaptatif : activité à réaliser dans le parcours.')).'</p>';continue;}
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}
             if(empty($section['valid'])){$html[]='<section class="qcm-static"><b>'.e(t('QCM incomplet')).'</b></section>';continue;}
@@ -94,6 +102,7 @@ final class Qcm
     {
         $html='';
         foreach(self::sections($source) as $section){
+            if($section['type']==='form'){continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){if($onlyIndex===null)$html.='<p>'.e(t('QCM adaptatif : activité à réaliser dans le parcours.')).'</p>';continue;}
             if($section['type']==='markdown'){if($onlyIndex===null)$html.=Markdown::render($section['source']);continue;}
             if($onlyIndex!==null&&(int)$section['index']!==$onlyIndex)continue;
@@ -123,6 +132,7 @@ final class Qcm
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='form'){$html[]=render_questionnaire_form($section,0,0,'',true);continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){$html[]='<p>'.e(t(empty($section['valid'])?'Réservoir QCM incomplet.':'Réservoir du QCM adaptatif de la page.')).'</p>';continue;}
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}
             if(empty($section['valid'])){$html[]='<section class="qcm-card qcm-invalid"><b>'.e(t('QCM incomplet')).'</b><p>'.e(t('Ce questionnaire doit être corrigé par l’équipe enseignante.')).'</p></section>';continue;}

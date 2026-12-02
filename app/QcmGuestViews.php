@@ -64,5 +64,5 @@ function render_qcm_guest_page(): never
     </details>
     <?php else: ?><p class="eyebrow"><?=e(t('QCM en classe'))?> · <?=e($session['title'])?></p><?php endif; ?>
     <p data-qcm-screen-status role="status"></p><p data-qcm-live-error role="alert" hidden></p><div data-qcm-live-content><p><?=e(t('Chargement de la séance…'))?></p></div><p data-qcm-vote-status role="status"></p><div class="qcm-live-controls" data-qcm-live-controls></div><noscript><?=e(t('Activez JavaScript pour participer à la séance.'))?></noscript>
-    </main><?php if($teacher): ?><script src="assets/vendor/qrcode/qrcode.min.js"></script><script src="assets/guest-qr.js?v=1"></script><?php endif; ?><script src="assets/qcm-modes.js?v=6"></script></body></html><?php exit;
+    </main><?php if($teacher): ?><script src="assets/vendor/qrcode/qrcode.min.js"></script><script src="assets/guest-qr.js?v=1"></script><?php endif; ?><script src="assets/qcm-modes.js?v=7"></script></body></html><?php exit;
 }

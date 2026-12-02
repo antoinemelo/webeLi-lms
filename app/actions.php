@@ -217,7 +217,7 @@ function open_authenticated_session(array $user,bool $emailVerified=false): neve
     }
     if($user['role']==='student'&&!empty($_SESSION['pending_join_course_code']))redirect('join');
     unset($_SESSION['pending_join_course_code']);
-    if($user['role']==='teacher'&&!empty($_SESSION['pending_library_share'])){
+    if(!empty($_SESSION['pending_library_share'])&&($user['role']==='teacher'||($_SESSION['pending_library_mode']??'')==='external')){
         $share=(string)$_SESSION['pending_library_share'];$mode=(string)($_SESSION['pending_library_mode']??'');unset($_SESSION['pending_library_share'],$_SESSION['pending_library_mode']);
         redirect('shared-content',['share'=>$share,'mode'=>$mode]);
     }

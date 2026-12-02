@@ -1,0 +1,159 @@
+<?php
+declare(strict_types=1);
+
+function forms_browser_secret(bool $create=false): string
+{
+    $name='liike_forms_'.substr(hash('sha256',pwa_cookie_path()),0,12);
+    $secret=$_COOKIE[$name]??'';
+    if(!is_string($secret)||!preg_match('/^[a-f0-9]{64}$/D',$secret))$secret='';
+    if($secret===''&&$create){
+        $secret=bin2hex(random_bytes(32));
+        setcookie($name,$secret,['expires'=>time()+180*86400,'path'=>pwa_cookie_path(),'secure'=>(!in_array($_SERVER['SERVER_NAME']??'',['localhost','127.0.0.1','::1'],true)||(!empty($_SERVER['HTTPS'])&&$_SERVER['HTTPS']!=='off')),'httponly'=>true,'samesite'=>'Lax']);
+        $_COOKIE[$name]=$secret;
+    }
+    return $secret;
+}
+function questionnaire_assets(): string
+{
+    static $sent=false;if($sent)return '';$sent=true;
+    return '<link rel="stylesheet" href="assets/forms.css?v=1"><script src="assets/forms.js?v=1" defer></script>';
+}
+function render_questionnaire_static(array $section): string
+{
+    $html='<section class="qcm-static"><h3>'.e($section['title']?:t('Formulaire')).'</h3>';
+    foreach($section['questions'] as $q){$html.='<p><strong>'.e($q['title']).'</strong></p>';foreach($q['choices'] as $choice)$html.='<p>□ '.e($choice).'</p>';if(!$q['choices'])$html.='<p>................................................................</p>';}
+    return $html.'</section>';
+}
+function render_questionnaire_form(array $section,int $blockId,int $itemId=0,string $share='',bool $preview=false): string
+{
+    $html=questionnaire_assets();$named=$section['mode']==='form_na';
+    $html.='<section class="questionnaire-card" id="form-'.$blockId.'-'.$section['index'].'"><header><h3>'.e($section['title']?:t('Formulaire')).'</h3><span>'.e(t($named?'Formulaire nominatif':'Formulaire anonyme')).'</span></header>';
+    if(!$section['valid'])return $html.'<p class="alert alert-warning">'.e(t('Formulaire incomplet : vérifiez les questions et leurs types.')).'</p></section>';
+    if($share!==''&&$named&&!actor())return $html.'<p>'.e(t('Connectez-vous pour répondre à ce formulaire nominatif. Votre nom sera associé aux réponses.')).'</p><a class="btn btn-dark" href="'.e(route('login')).'">'.e(t('Se connecter')).'</a></section>';
+    if(!$preview){
+        try{
+            $ctx=QuestionnaireForms::context(db(),$blockId,(int)$section['index'],$itemId,$share,actor());
+            $person=QuestionnaireForms::respondent($ctx,actor(),forms_browser_secret());
+            $store=QuestionnaireForms::store(db(),false);
+            if($store&&$store->existing($ctx,$person))return $html.'<p class="alert alert-success" role="status">'.e(t('Vos réponses ont été envoyées. Cet envoi est définitif.')).'</p></section>';
+        }catch(InvalidArgumentException $e){return $html.'<p class="alert alert-warning">'.e(t($e->getMessage())).'</p></section>';}
+    }
+    $html.='<p>'.e(t($preview?'Aperçu : aucun envoi ni enregistrement.':($named?'Votre nom est associé à vos réponses. L’envoi est définitif.':'Votre compte n’est pas associé aux réponses. L’envoi est définitif.'))).'</p>';
+    if($named&&!$preview)$html.='<p><strong>'.e(actor()['name']).'</strong></p>';
+    $html.='<form method="post" action="'.e(route('form-submit')).'" data-questionnaire data-confirm="'.e(t('Envoyer définitivement ces réponses ?')).'" data-error="'.e(t('Envoi impossible. Vos réponses restent affichées.')).'">'.csrf_field();
+    foreach(['block'=>$blockId,'index'=>$section['index'],'item'=>$itemId,'share'=>$share,'fingerprint'=>QuestionnaireForms::fingerprint($section)] as $key=>$value)$html.='<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
+    foreach($section['questions'] as $i=>$q){
+        $name='answers[q'.$i.']';$required=$q['required']?' required':'';
+        $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span aria-label="'.e(t('Obligatoire')).'">*</span>':' <small>('.e(t('Facultatif')).')</small>').'</legend>';
+        if($q['choices']){
+            $html.='<p class="questionnaire-hint">'.e(t($q['kind']==='multiple'?'Plusieurs choix possibles':'Un seul choix')).'</p><div class="questionnaire-choices"'.($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
+            foreach($q['choices'] as $k=>$choice)$html.='<label><input type="'.($q['kind']==='multiple'?'checkbox':'radio').'" name="'.$name.'[]" value="'.$k.'"'.($q['kind']==='unique'?$required:'').'><span>'.e($choice).'</span></label>';
+            $html.='</div>';
+        }elseif($q['kind']==='paragraphe')$html.='<textarea class="form-control" name="'.$name.'" rows="3" maxlength="4000" aria-label="'.e($q['title']).'"'.$required.'></textarea>';
+        else{
+            $type=match($q['kind']){'courriel'=>'email','nombre'=>'number','date'=>'date',default=>'text'};
+            $html.='<input class="form-control" type="'.$type.'" name="'.$name.'" maxlength="500" aria-label="'.e($q['title']).'"'.($type==='number'?' step="any"':'').$required.'>';
+        }
+        $html.='</fieldset>';
+    }
+    return $html.'<p data-questionnaire-status role="status" aria-live="polite"></p><button class="button primary btn btn-dark" type="submit"'.($preview?' disabled':'').'>'.e(t('Envoyer mes réponses')).'</button></form></section>';
+}
+function questionnaire_submit_http(): never
+{
+    header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store, private');
+    if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);header('Allow: POST');echo '{}';exit;}
+    if((int)($_SERVER['CONTENT_LENGTH']??0)>262144){http_response_code(413);echo json_encode(['error'=>t('Formulaire trop volumineux.')]);exit;}
+    verify_csrf();
+    try{
+        foreach(['block','index','item'] as $key)if(!is_string($_POST[$key]??null)||!ctype_digit($_POST[$key]))throw new InvalidArgumentException('Requête invalide.');
+        foreach(['share','fingerprint'] as $key)if(!is_string($_POST[$key]??null)||strlen($_POST[$key])>64)throw new InvalidArgumentException('Requête invalide.');
+        if(!is_array($_POST['answers']??[]))throw new InvalidArgumentException('Réponses invalides.');
+        $user=actor();$ctx=QuestionnaireForms::context(db(),(int)$_POST['block'],(int)$_POST['index'],(int)$_POST['item'],$_POST['share'],$user);
+        $person=QuestionnaireForms::respondent($ctx,$user,forms_browser_secret());
+        $store=QuestionnaireForms::store(db());if(!$store)throw new RuntimeException('Stockage indisponible.');
+        $store->submit($ctx,$person,$_POST['fingerprint'],$_POST['answers']??[]);
+        if(!str_contains($_SERVER['HTTP_ACCEPT']??'','application/json')){header('Location: '.($ctx['item_id']?route('learn',['item'=>$ctx['item_id']]):route('shared-content',['share'=>$_POST['share'],'mode'=>'external'])),true,303);exit;}
+        echo json_encode(['message'=>t('Vos réponses ont été envoyées. Cet envoi est définitif.')],JSON_THROW_ON_ERROR);
+    }catch(DomainException $e){http_response_code(409);echo json_encode(['error'=>t($e->getMessage())]);}
+    catch(InvalidArgumentException $e){http_response_code(400);echo json_encode(['error'=>t($e->getMessage())]);}
+    catch(Throwable $e){error_log('liike forms submission: '.get_class($e));http_response_code(503);echo json_encode(['error'=>t('Envoi momentanément impossible. Réessayez sans fermer cette page.')]);}
+    exit;
+}
+
+/** External answers belong to the page owner; course answers to the course's teaching team. */
+function questionnaire_results_context(PDO $core,int $itemId,int $pageId,array $user): array
+{
+    if(($user['role']??'')!=='teacher'||($user['account_status']??'')!=='active')throw new InvalidArgumentException('Accès interdit.');
+    if($itemId>0){
+        $q=$core->prepare('SELECT pi.*,p.title FROM pathway_items pi JOIN pages p ON p.id=pi.page_id WHERE pi.id=?');$q->execute([$itemId]);$item=$q->fetch();
+        if(!$item||!teacher_can_access_course($core,(int)$item['course_id'],(int)$user['id']))throw new InvalidArgumentException('Accès interdit.');
+        return ['scope'=>'item:'.$itemId,'title'=>$item['title'],'page_id'=>(int)$item['page_id'],'return'=>route('pathway',['course'=>$item['course_id']]),'params'=>['item'=>$itemId]];
+    }
+    $q=$core->prepare('SELECT title FROM pages WHERE id=? AND owner_id=?');$q->execute([$pageId,$user['id']]);$title=$q->fetchColumn();
+    if($title===false)throw new InvalidArgumentException('Accès interdit.');
+    return ['scope'=>'external:'.$pageId,'title'=>$title,'page_id'=>$pageId,'return'=>route('page-edit',['id'=>$pageId]),'params'=>['page'=>$pageId]];
+}
+function questionnaire_rows(QuestionnaireForms $store,string $scope,int $limit=0,int $offset=0): PDOStatement
+{
+    $q=$store->db->prepare('SELECT r.id,r.respondent_name,r.submitted_at,r.answers,v.definition,v.fingerprint FROM form_responses r JOIN form_versions v ON v.id=r.version_id WHERE r.scope=? ORDER BY r.id'.($limit>0?' LIMIT '.max(1,$limit).' OFFSET '.max(0,$offset):''));$q->execute([$scope]);return $q;
+}
+function questionnaire_response_html(array $row): string
+{
+    $definition=json_decode($row['definition'],true,512,JSON_THROW_ON_ERROR);$answers=json_decode($row['answers'],true,512,JSON_THROW_ON_ERROR);
+    $html='<article class="questionnaire-response"><h2>'.e($row['respondent_name']??t('Réponse anonyme')).'</h2><p class="muted">'.e($definition['title']).' · '.e(progress_pdf_date($row['submitted_at'],true)).'</p><dl>';
+    foreach($definition['questions'] as $i=>$q){$value=QuestionnaireForms::answerText($q,$answers[$i]??'');$html.='<dt><strong>'.e($q['title']).'</strong></dt><dd>'.($value===''?'—':nl2br(e($value))).'</dd>';}
+    return $html.'</dl></article>';
+}
+function questionnaire_csv_cell(string $value): string
+{
+    // Spreadsheet formulas must remain literal, including after leading whitespace.
+    return preg_match('/^[\s\x{FEFF}]*[=+@-]/u',$value)?"'".$value:$value;
+}
+function questionnaire_results_http(): never
+{
+    header('Cache-Control: no-store, private');
+    try{$ctx=questionnaire_results_context(db(),(int)($_GET['item']??0),(int)($_GET['page']??0),actor()??[]);}
+    catch(InvalidArgumentException){http_response_code(403);exit(t('Accès interdit.'));}
+    $store=QuestionnaireForms::store(db(),false);$count=0;
+    if($store){$q=$store->db->prepare('SELECT COUNT(*) FROM form_responses WHERE scope=?');$q->execute([$ctx['scope']]);$count=(int)$q->fetchColumn();}
+    $format=(string)($_GET['format']??'html');
+    if($format!=='html'&&session_status()===PHP_SESSION_ACTIVE)session_write_close();
+    if($format==='csv'){
+        header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="reponses-formulaires.csv"');
+        $out=fopen('php://output','wb');fwrite($out,"\xEF\xBB\xBF");fputcsv($out,array_map('t',['Réponse','Nom','Date (UTC)','Formulaire','Version','Question','Réponse donnée']),';','"','');
+        if($store)foreach(questionnaire_rows($store,$ctx['scope']) as $row){$d=json_decode($row['definition'],true);$answers=json_decode($row['answers'],true);foreach($d['questions'] as $i=>$question)fputcsv($out,array_map('questionnaire_csv_cell',[(string)$row['id'],$row['respondent_name']??t('Anonyme'),$row['submitted_at'],$d['title'],substr($row['fingerprint'],0,12),$question['title'],QuestionnaireForms::answerText($question,$answers[$i]??'')]),';','"','');}fclose($out);exit;
+    }
+    if($format==='pdf'){
+        if($count>500){http_response_code(413);exit(t('Cet export dépasse 500 réponses. Utilisez le CSV pour télécharger toutes les réponses.'));}
+        $body='<h1>'.e($ctx['title']).'</h1><p>'.e(t('Réponses aux formulaires')).' · '.$count.'</p>';
+        if($store)foreach(questionnaire_rows($store,$ctx['scope']) as $i=>$row){$body.=($i>0?'<pagebreak />':'').questionnaire_response_html($row);if(strlen($body)>2_000_000){http_response_code(413);exit(t('Réponses trop volumineuses pour un PDF. Utilisez le CSV.'));}}
+        $pdf=render_pdf_bytes(pdf_document(t('Réponses aux formulaires'),$body));
+        header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="reponses-formulaires.pdf"');echo $pdf;exit;
+    }
+    if($format!=='html'){http_response_code(404);exit;}
+    $offset=max(0,((int)($_GET['p']??1)-1)*25);$params=$ctx['params'];
+    library_share_page_start(t('Réponses aux formulaires'),'Formulaires');
+    echo questionnaire_assets().'<a class="btn btn-outline-secondary" href="'.e($ctx['return']).'">← '.e(t('Retour')).'</a><h1>'.e($ctx['title']).'</h1><h2>'.e(t('Réponses aux formulaires')).'</h2><p>'.$count.' '.e(t('réponse(s)')).'</p><div class="questionnaire-toolbar d-flex flex-wrap gap-2 mb-4">';
+    foreach(['pdf'=>'PDF','csv'=>'CSV'] as $format=>$label)echo '<a class="btn btn-outline-secondary" href="'.e(route('form-responses',$params+['format'=>$format])).'" download><i class="bi bi-download" aria-hidden="true"></i> '.$label.'</a>';
+    echo '</div>';
+    if(!$count)echo '<p>'.e(t('Aucune réponse pour le moment.')).'</p>';
+    if($store)foreach(questionnaire_rows($store,$ctx['scope'],25,$offset) as $row)echo questionnaire_response_html($row);
+    echo '<nav class="d-flex gap-3">';
+    if($offset>0)echo '<a href="'.e(route('form-responses',$params+['p'=>$offset/25])).'">'.e(t('Précédent')).'</a>';
+    if($offset+25<$count)echo '<a href="'.e(route('form-responses',$params+['p'=>$offset/25+2])).'">'.e(t('Suivant')).'</a>';
+    echo '</nav></main></body></html>';exit;
+}
+
+function questionnaire_page_ids(PDO $core,array $pageIds): array
+{
+    $ids=array_values(array_unique(array_map('intval',$pageIds)));if(!$ids)return [];$result=[];
+    foreach(array_chunk($ids,400) as $batch){$q=$core->prepare("SELECT page_id,body FROM page_blocks WHERE type='markdown' AND page_id IN (".implode(',',array_fill(0,count($batch),'?')).") AND (body LIKE '%form_na%' OR body LIKE '%form_xy%')");$q->execute($batch);foreach($q as $b)if(QuestionnaireForms::hasForms($b['body']))$result[(int)$b['page_id']]=true;
+        if($store=QuestionnaireForms::store($core,false)){$q=$store->db->prepare('SELECT DISTINCT page_id FROM form_versions WHERE page_id IN ('.implode(',',array_fill(0,count($batch),'?')).')');$q->execute($batch);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$result[(int)$id]=true;}
+    }return $result;
+}
+function questionnaire_results_link(int $pageId,int $itemId=0,string $class='button secondary'): string
+{
+    if(!isset(questionnaire_page_ids(db(),[$pageId])[$pageId]))return '';
+    if(!$itemId&&!teacher_owns_page(db(),$pageId,(int)actor()['id']))return '';
+    return '<a class="'.e($class).'" href="'.e(route('form-responses',$itemId?['item'=>$itemId]:['page'=>$pageId])).'"><i class="bi bi-ui-checks" aria-hidden="true"></i> <span>'.e(t('Réponses aux formulaires')).'</span></a>';
+}

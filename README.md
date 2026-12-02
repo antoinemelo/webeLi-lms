@@ -322,3 +322,18 @@ La fiche administrative présente chaque activité avec son type, son auteur et 
 ### Connexion apprenant et messagerie
 
 La protection facultative par code courriel est désactivée par défaut. L’apprenant l’active dans son profil ; les appareils PWA validés conservent leur connexion. Le responsable du compte et le superadmin peuvent bloquer les accès sans archivage. Le superadmin dispose d’une configuration SMTP avec TLS. Voir [les règles et sauvegardes de sécurité](docs/exploitation.md#codes-de-connexion-apprenants-et-smtp-v41).
+
+
+## Formulaires avec réponses conservées
+
+`:::form_na` (nominatif, connexion obligatoire) et `:::form_xy` (anonyme, y compris utilisation externe) se placent dans un bloc Markdown. L’aide **Créer un QCM en Markdown** et les guides utilisateur donnent la syntaxe complète. Les choix ne sont jamais notés ; les réponses sont définitives. Une modification conserve les questions d’origine avec leurs réponses. Pour relancer une collecte, créez un nouveau bloc. Les réponses de parcours sont réservées à son équipe enseignante ; celles du lien externe au propriétaire de la page. Elles ne sont pas copiées avec le contenu.
+
+La base **`storage/forms.sqlite`** est créée automatiquement au premier envoi, à côté d’`apr.sqlite`. Elle contient une définition par version et des réponses rattachées à cette définition, avec des index et une contrainte d’unicité pour éviter les doubles envois concurrents. Elle n’enregistre ni score, ni statistique de QCM. Aucun identifiant de compte, nom ou IP n’est enregistré automatiquement dans une réponse anonyme : un condensat propre au formulaire reconnaît le navigateur. L’effacement du cookie, son expiration (180 jours) ou un autre navigateur permet de répondre à nouveau. Les champs de texte peuvent contenir les informations personnelles librement fournies par la personne.
+
+Les exports PDF et CSV restituent les réponses exactes et leurs questions versionnées. Le PDF est limité à 500 envois ; le CSV est diffusé progressivement sans cette limite et protège les textes pouvant être interprétés comme des formules Excel. L’affichage HTML est paginé par 25 envois. Aucune réponse nominative ne peut être envoyée sans connexion : le contrôle est effectué côté serveur, même si le bloc a été ajouté après le partage. Après connexion par le lien externe, le compte actif peut répondre et son nom est conservé. Les réponses recueillies par ce lien restent accessibles uniquement au propriétaire.
+
+La mise à jour sauvegarde aussi `forms.sqlite` avec l’API de sauvegarde SQLite. Les publications et copies de contenus ne transportent pas cette base privée. Pour une restauration manuelle, restaurez ensemble `apr.sqlite` et `forms.sqlite` issues de la même sauvegarde ; ne copiez pas seulement un fichier SQLite ouvert en WAL (utilisez une sauvegarde SQLite ou arrêtez les écritures). Le nettoyage périodique/superadmin enlève les réponses liées aux pages, étapes ou comptes nominatifs définitivement supprimés, ainsi que les versions sans réponse. L’archivage et les changements de questions ne suppriment pas les réponses. Les données anonymes ne peuvent pas être retirées par identifiant de compte. Une page ou une étape supprimée entraîne la suppression des réponses anonymes qui lui appartiennent.
+
+Vérification isolée : `php tests/questionnaire_forms.php` et `node tests/questionnaire_forms_browser.mjs`. Les bases de travail et les captures de test restent dans un répertoire temporaire.
+
+Dans l’export PDF **Résultats** d’une activité sans QCM, les commentaires occupent la colonne auparavant intitulée « QCM /10 ». Les commentaires très longs passent en annexe pour éviter une réduction du texte du tableau.

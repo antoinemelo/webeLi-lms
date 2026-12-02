@@ -66,9 +66,9 @@ function render_library_share_modal(array $page,int $courseId=0,string $returnVi
     ?><div class="modal fade" id="page-share-<?=(int)$page['id']?>" tabindex="-1" aria-labelledby="page-share-title-<?=(int)$page['id']?>" aria-hidden="true"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-4 share-content-button" id="page-share-title-<?=(int)$page['id']?>"><i class="bi bi-share" aria-hidden="true"></i><span><?=e(t('Partager ce contenu'))?></span></h2><button class="btn-close" data-bs-dismiss="modal" aria-label="<?=e(t('Fermer'))?>"></button></div><div class="modal-body"><h3 class="fs-5"><?=e($page['title'])?></h3><?php render_library_share_panel($page,$courseId,$returnView); ?></div></div></div></div><?php
 }
 
-function library_share_page_start(string $title): void
+function library_share_page_start(string $title,?string $eyebrow=null): void
 {
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?=e($title)?> · liike</title><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=191"><link rel="stylesheet" href="assets/qcm-modes.css?v=4"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=7"></head><body data-csrf="<?=e(csrf_token())?>"><main class="container py-4" style="max-width:960px"><p class="eyebrow">liike · <?=e(t(actor()&&actor()['role']==='teacher'?'Contenu partagé':'Utilisation anonyme'))?></p><?php
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?=e($title)?> · liike</title><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=191"><link rel="stylesheet" href="assets/qcm-modes.css?v=4"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=7"></head><body data-csrf="<?=e(csrf_token())?>"><main class="container py-4" style="max-width:960px"><p class="eyebrow">liike · <?=e(t($eyebrow??(actor()&&actor()['role']==='teacher'?'Contenu partagé':'Utilisation anonyme')))?></p><?php
 }
 
 function library_share_http(): never
@@ -113,23 +113,25 @@ function library_share_http(): never
     // Reuse the same blocks for the introduction and external rendering; no quiz state is loaded.
     $blocks=($mode==='external'||($mode===''&&in_array('external',$visibleModes,true)))
         ?all('SELECT * FROM page_blocks WHERE page_id=? ORDER BY position,id',[$share['page_id']]):[];
-    $hasQuiz=library_share_has_quiz($blocks);
-    library_share_page_start($share['title']);
+    $hasQuiz=library_share_has_quiz($blocks);$hasForms=false;$hasAnonymousForms=false;$hasNamedForms=false;foreach($blocks as $b)if($b['type']==='markdown')foreach(Qcm::sections($b['body']) as $s)if($s['type']==='form'){$hasForms=true;if($s['mode']==='form_xy')$hasAnonymousForms=true;else $hasNamedForms=true;}
+    library_share_page_start($share['title'],$hasNamedForms?'Contenu partagé':null);
     ?><h1><?=e($share['title'])?></h1><p><?=e($share['summary'])?></p><p class="text-secondary"><?=e(t('Partagé par :name',['name'=>$share['owner_name']]))?> · <?=(int)$share['estimated_minutes']?> min</p>
     <?php if($error): ?><p class="alert alert-danger"><?=e(t($error))?></p><?php endif; ?>
-    <?php if($mode===''): ?><h2><?=e(t($isTeacher?'Comment utiliser ce contenu ?':'Utilisation anonyme'))?></h2><div class="d-grid gap-3"><?php foreach($visibleModes as $choice): ?><article class="border rounded p-3"><h3><?=e(t(library_share_modes()[$choice]))?></h3><p><?=e(t(library_share_description($choice,$hasQuiz)))?></p><a class="button primary btn btn-dark" href="<?=e(route('shared-content',['share'=>$token,'mode'=>$choice]))?>"><?=e(t($singleMode?"C'est d'accord":'Choisir ce mode'))?></a></article><?php endforeach; ?></div><?php
+    <?php if($mode===''): ?><h2><?=e(t($isTeacher||$hasNamedForms?'Comment utiliser ce contenu ?':'Utilisation anonyme'))?></h2><div class="d-grid gap-3"><?php foreach($visibleModes as $choice): ?><article class="border rounded p-3"><h3><?=e(t(library_share_modes()[$choice]))?></h3><p><?=e(t($choice==='external'&&$hasNamedForms?'Les formulaires nominatifs demandent une connexion. Les formulaires anonymes restent accessibles sans compte.':library_share_description($choice,$hasQuiz)))?></p><a class="button primary btn btn-dark" href="<?=e(route('shared-content',['share'=>$token,'mode'=>$choice]))?>"><?=e(t($singleMode?"C'est d'accord":'Choisir ce mode'))?></a></article><?php endforeach; ?></div><?php
         if(!$visibleModes): echo '<p>'.e(t('Ce contenu n’est pas disponible en utilisation anonyme.')).'</p>'; endif;
         if(!$user&&array_intersect(['shared','copy'],$share['modes'])): echo '<p class="mt-3"><a href="'.e(route('login')).'">'.e(t('Se connecter pour récupérer ce contenu')).'</a></p>'; endif;
     else: ?><p><a href="<?=e(route('shared-content',['share'=>$token]))?>">← <?=e(t($singleMode?'Retour':'Choisir un autre mode'))?></a></p><?php
-        if($mode!=='external'||$hasQuiz): ?><div class="alert alert-info"><?=e(t($mode==='external'?'Les réponses sont temporaires, restent anonymes et ne deviennent pas des notes.':library_share_description($mode)))?></div><?php endif;
+        if($mode!=='external'||($hasQuiz&&!$hasForms)): ?><div class="alert alert-info"><?=e(t($mode==='external'?'Les réponses sont temporaires, restent anonymes et ne deviennent pas des notes.':library_share_description($mode)))?></div><?php endif;
         if(!$user){$_SESSION['pending_library_share']=$token;$_SESSION['pending_library_mode']=$mode;}
         if($mode==='external'){
+            if($hasAnonymousForms)echo '<p class="alert alert-info">'.e(t('Les réponses aux formulaires anonymes sont conservées par l’enseignant. Aucun nom de compte n’y est associé.')).'</p>';
             $adaptiveRendered=false;
             foreach($blocks as $block){
                 echo '<section class="content-block type-'.e($block['type']).'">';
                 if($block['type']==='markdown'){
                     foreach(Qcm::sections($block['body']) as $section){
                         if($section['type']==='markdown'){echo Markdown::render($section['source']);continue;}
+                        if($section['type']==='form'){echo render_questionnaire_form($section,(int)$block['id'],0,$token);continue;}
                         if(in_array($section['type'],['adaptive','reference'],true)){
                             if(!$adaptiveRendered){
                                 render_adaptive_qcm(['id'=>$share['page_id'],'estimated_minutes'=>$share['estimated_minutes'],'is_evaluation'=>0],$blocks,false,$token);

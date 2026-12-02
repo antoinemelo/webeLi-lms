@@ -20,12 +20,15 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
     $examples['qcm_adap']=implode("\n",[':::qcm_adap['.t('Domaine').']['.t('Thématique').']',
         '# '.t('Question'),'$ '.t('Explication facultative de la réponse attendue.'),'[1][120][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),'[-] '.t('Réponse neutre'),
         '', '# '.t('Autre question'),'[2][60][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),':::']);
+    foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[unique]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[multiple]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[paragraphe][facultatif]',':::']);
     ?><div class="modal-body qcm-authoring-modal" data-qcm-labels="<?=e(json_encode(Qcm::uiLabels(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>" data-qcm-examples="<?=e(json_encode($examples,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
       <label class="field" for="qcm-example-mode"><span><?=e(t('Mode du questionnaire'))?></span><select id="qcm-example-mode" data-qcm-example-mode>
         <option value="qcm"><?=e(t('Classique'))?> · :::qcm</option>
         <option value="qcm_strict"><?=e(t('Strict'))?> · :::qcm_strict</option>
         <option value="qcm_classe"><?=e(t('En classe'))?> · :::qcm_classe</option>
         <option value="qcm_adap"><?=e(t('Adaptatif'))?> · :::qcm_adap</option>
+        <option value="form_na"><?=e(t('Formulaire nominatif'))?> · :::form_na</option>
+        <option value="form_xy"><?=e(t('Formulaire anonyme'))?> · :::form_xy</option>
         <?php if(AdaptiveQcm::enabled()): ?><option value="adaptive_settings"><?=e(t('QCM adaptatif : réservoir et réglages'))?></option><?php endif; ?>
       </select></label>
       <div data-qcm-examples-panel>
@@ -35,6 +38,19 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
       <p data-qcm-mode-help="qcm_adap" hidden><?=e(t('Une question à la fois, choisie selon les réponses précédentes. Le réservoir reste limité aux questions adaptatives de cette page et aux blocs QCM tiers ajoutés explicitement.'))?></p>
       <pre data-qcm-example><?=e($example)?></pre>
       <button class="button secondary" type="button" data-qcm-copy><?=e(t('Copier l’exemple'))?></button><span role="status" data-qcm-copy-status></span>
+      <div data-form-help hidden>
+        <p><?=e(t('Les formulaires conservent les réponses, sans note ni correction. Un envoi est définitif.'))?></p>
+        <p><?=e(t('form_na exige une connexion et reprend automatiquement le nom du compte, y compris par un lien externe. form_xy ne rattache pas les réponses au compte et peut être proposé sans connexion en Utilisation externe.'))?></p>
+        <p><?=e(t('Sous chaque question #, choisissez [texte], [paragraphe], [prenom], [nom], [courriel], [nombre], [date], [unique] ou [multiple]. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
+        <p><?=e(t('Pour les choix, ajoutez une ligne [-] par proposition. Il n’y a aucune bonne ou mauvaise réponse. Les marques [v] et [x] sont aussi acceptées comme simples choix, sans correction.'))?></p>
+        <p><?=e(t('Les questions sont obligatoires. Ajoutez [facultatif] au type pour rendre une question facultative, par exemple [texte][facultatif]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
+        <p><?=e(t('Un formulaire accepte 50 questions au maximum, 30 choix par question, 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
+        <p><?=e(t('Les réponses se consultent avec Réponses aux formulaires : dans le menu de l’étape pour un parcours, dans l’éditeur pour les réponses externes. Elles sont exportables en PDF et CSV.'))?></p>
+        <p><?=e(t('Une modification conserve les anciennes réponses avec leurs questions d’origine. Elle ne permet pas de répondre à nouveau : créez un nouveau bloc pour une nouvelle collecte.'))?></p>
+        <p><?=e(t('Pour préserver l’anonymat, ne demandez pas de nom, de courriel ou d’information identifiable dans un formulaire anonyme. Ces champs ne sont jamais préremplis automatiquement.'))?></p>
+        <p><a href="<?=e(route('user-guide'))?>#formulaires"><?=e(t('Lire le guide des formulaires'))?></a></p>
+      </div>
+      <div data-qcm-standard-help>
       <ul class="qcm-marker-help">
         <li><code>[v]</code> <?=e(t('Réponse juste, à sélectionner.'))?></li>
         <li><code>[x]</code> <?=e(t('Réponse fausse, à ne pas sélectionner.'))?></li>
@@ -46,6 +62,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
       <p><?=e(t('L’explication apparaît en italique dans les résultats uniquement si la réponse est incorrecte, incomplète ou absente. En classe, elle attend la révélation de la correction et reste personnelle. Elle est traitée comme du texte, sans HTML ni mise en forme Markdown.'))?></p>
       <p><?=e(t('Ajouter, corriger ou retirer une explication conserve les notes et les statistiques. Modifier l’énoncé, un choix ou sa correction crée une nouvelle version adaptative sans observations ; le niveau initial enseignant reste le point de départ.'))?></p>
       <p><?=e(t('Ajoutez un titre # pour chaque nouvelle question et terminez le bloc par :::.'))?></p>
+      </div>
       <div data-qcm-mode-help="qcm_adap" data-qcm-adaptive-help hidden>
         <h3 class="h5 mt-4"><?=e(t('Les cinq paramètres de chaque question'))?></h3>
         <p><?=e(t('Après le titre de la question, ajoutez une ligne comme [1][120][-][0][0], dans cet ordre :'))?></p>
@@ -114,7 +131,7 @@ function render_qcm_class_page(array $user): void
       <div data-qcm-live-content><p><?=e(t('Chargement de la séance…'))?></p></div>
       <p data-qcm-vote-status role="status"></p><div class="qcm-live-controls" data-qcm-live-controls></div>
       <noscript><?=e(t('Activez JavaScript pour participer à la séance.'))?></noscript>
-    </main><script src="assets/qcm-modes.js?v=6"></script></body></html><?php
+    </main><script src="assets/qcm-modes.js?v=7"></script></body></html><?php
 }
 
 function qcm_class_labels(): array

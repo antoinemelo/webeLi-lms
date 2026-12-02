@@ -79,8 +79,9 @@ function activity_results_pdf(array $data): string
     $body.=progress_pdf_metrics([[t('Apprenants'),(string)count($students)],[t('Activités réalisées'),(string)count(array_filter($students,static fn(array $s):bool=>(bool)$s['completed_at']))],[t($evaluation?'Notes attribuées':'Étapes confirmées'),(string)count(array_filter($students,static fn(array $s):bool=>$evaluation?$s['evaluation_score']!==null:$s['teacher_validated_at']!==null))],[t($evaluation?'À évaluer':'À confirmer'),(string)count(array_filter($students,static fn(array $s):bool=>$s['state']===($evaluation?'À évaluer':'À confirmer')))]]);
     if(!$students)$body.='<p>'.e(t('Aucun apprenant inscrit à ce parcours.')).'</p>';
     else{
+        $hasQuiz=$data['quiz_count']>0;$longComments=[];
         $scoreWidth=$data['work_count']?21:28;
-        $columns=[[t('Apprenant'),28],[t('Réalisation'),16],[$gradeTitle,$scoreWidth,'center'],[t('QCM /10'),$scoreWidth,'center']];
+        $columns=$hasQuiz?[[t('Apprenant'),28],[t('Réalisation'),16],[$gradeTitle,$scoreWidth,'center'],[t('QCM /10'),$scoreWidth,'center']]:[[t('Apprenant'),26],[t('Réalisation'),16],[$gradeTitle,18,'center'],[t('Commentaires'),$data['work_count']?26:40]];
         if($data['work_count'])$columns[]=[t('Travaux rendus'),14];
         $tableStart='<table style="font-size:8pt">'.progress_pdf_table_head($columns).'<tbody>';
         $tableOpen=false;
@@ -100,11 +101,20 @@ function activity_results_pdf(array $data): string
                 if($attempt)$text.='<br><span style="font-size:7pt;color:#706e80">'.e(t(':correct / :total réponses correctes',['correct'=>$attempt['correct_questions'],'total'=>$attempt['total_questions']])).' · '.e(t('Tentatives')).' : '.(int)$attempt['attempt_count'].'<br>'.e(progress_pdf_date($attempt['answered_at'],true)).'</span>';
                 $quizzes[]=$text;
             }
-            $body.=($quizzes?implode('<br><br>',$quizzes):'-').'</td>';
+            $notes=array_filter(['Apprenant'=>trim((string)$student['student_note']),'Enseignant'=>trim((string)$student['teacher_note'])],static fn(string $note):bool=>$note!=='');
+            if($hasQuiz)$body.=$quizzes?implode('<br><br>',$quizzes):'-';
+            elseif(!$notes)$body.='—';
+            else{
+                $text=implode("\n",$notes);
+                // Very long comments flow in an appendix; never shrink an entire table to fit one cell.
+                if(mb_strlen($text)>900||substr_count($text,"\n")>8){$longComments[]=[$student,$notes];$body.=e(t('Voir les commentaires détaillés en annexe.'));}
+                else foreach($notes as $label=>$note)$body.='<p style="font-size:7.5pt;line-height:1.3;margin:.5mm 0"><strong>'.e(t($label)).' :</strong> '.nl2br(e($note)).'</p>';
+            }
+            $body.='</td>';
             if($data['work_count'])$body.='<td>'.count($student['works']).' / '.$data['work_count'].'</td>';
             $body.='</tr>';
             $notes=array_filter(['Apprenant'=>trim((string)$student['student_note']),'Enseignant'=>trim((string)$student['teacher_note'])],static fn(string $note):bool=>$note!=='');
-            if($notes){
+            if($hasQuiz&&$notes){
                 // Keep comments outside table cells so long feedback can span pages at a readable size.
                 $body.='</tbody></table>';$tableOpen=false;
                 $text=implode("\n",$notes);$short=mb_strlen($text)<1200&&substr_count($text,"\n")<10;
@@ -115,7 +125,14 @@ function activity_results_pdf(array $data): string
             }
         }
         if($tableOpen)$body.='</tbody></table>';
-        $body.='<p class="muted" style="font-size:7pt">'.e(t('Les QCM affichent uniquement leur dernier résultat, ramené sur 10.')).' · - : '.e(t('Aucun résultat')).'</p>';
+        if($hasQuiz)$body.='<p class="muted" style="font-size:7pt">'.e(t('Les QCM affichent uniquement leur dernier résultat, ramené sur 10.')).' · - : '.e(t('Aucun résultat')).'</p>';
+        if($longComments){
+            $body.='<pagebreak /><h1>'.e(t('Commentaires détaillés')).'</h1>';
+            foreach($longComments as [$student,$notes]){
+                $body.='<h2 style="page-break-after:avoid">'.e(progress_report_name($student)).'</h2>';
+                foreach($notes as $label=>$note)$body.='<p style="font-size:8pt;line-height:1.4"><strong>'.e(t($label)).' :</strong> '.nl2br(e($note)).'</p>';
+            }
+        }
     }
     $details=false;
     foreach($students as $student){

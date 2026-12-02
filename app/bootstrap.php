@@ -24,6 +24,7 @@ require_once __DIR__ . '/LearningActivity.php';
 require_once __DIR__ . '/Collaboration.php';
 require_once __DIR__ . '/LibrarySharing.php';
 require_once __DIR__ . '/LibrarySharingViews.php';
+require_once __DIR__ . '/QuestionnaireFormViews.php';
 require_once __DIR__ . '/AdaptiveQcmViews.php';
 require_once __DIR__ . '/AdaptiveQcmExternal.php';
 require_once __DIR__ . '/QcmGuest.php';

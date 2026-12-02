@@ -66,5 +66,15 @@ return [
             ],
             'tip_title'=>'Un compte bloqué garde ses résultats', 'tip'=>'Le blocage empêche la connexion et ferme les sessions, mais conserve les parcours et les résultats. Après déblocage, reconnecte-toi normalement.',
         ],
+        [
+            'id'=>'formulaires', 'title'=>'Répondre à un formulaire',
+            'lead'=>'Un formulaire recueille tes réponses : il ne donne pas de score ni de correction.',
+            'cards'=>[
+                ['title'=>'Nominatif ou anonyme', 'html'=>'<p>Un <strong>formulaire nominatif</strong> affiche ton nom et le joint aux réponses envoyées. Un <strong>formulaire anonyme</strong> ne joint ni ton nom de compte ni ton identifiant. Lis les questions : les informations personnelles que tu écris volontairement restent visibles dans tes réponses.</p>'],
+                ['title'=>'Vérifier avant d’envoyer', 'html'=>'<p>Un rond permet un seul choix ; les cases carrées permettent plusieurs choix. Remplis les champs obligatoires marqués d’un astérisque. Relis, puis choisis <strong>Envoyer mes réponses</strong> et confirme. Une fois envoyé, le formulaire ne peut plus être modifié.</p><p>En cas de problème de connexion, tes saisies restent affichées : réessaie sans fermer la page. Elles ne sont pas enregistrées comme brouillon avant l’envoi.</p>'],
+                ['title'=>'Retrouver la confirmation', 'html'=>'<p>En rouvrant le formulaire, tu vois que tes réponses ont été envoyées. Dans un formulaire anonyme, cette reconnaissance fonctionne uniquement dans le navigateur utilisé, tant que son cookie est conservé. L’enseignant peut consulter et exporter les réponses transmises.</p>'],
+            ],
+            'tip_title'=>'Sans note', 'tip'=>'Un formulaire et un QCM sont différents : les réponses du formulaire sont conservées et ne deviennent pas une note automatique.',
+        ],
     ],
 ];

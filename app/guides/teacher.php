@@ -49,7 +49,7 @@ return [
             'id'=>'activites-et-echanges', 'title'=>'Faire travailler et échanger',
             'lead'=>'Choisissez le mode d’activité adapté : s’entraîner, remettre un travail, passer une évaluation ou répondre collectivement.',
             'cards'=>[
-                ['title'=>'QCM et travaux à rendre', 'html'=>'<p>Les QCM s’insèrent dans les blocs de texte. L’aide de l’éditeur présente les formats disponibles : <strong>classique, strict, en classe et adaptatif</strong>. Vérifiez les questions dans l’aperçu. Sous chaque question, une ligne facultative <code>$ Explication</code> aide à comprendre une réponse non entièrement correcte, en italique dans les résultats. En classe, elle attend la révélation et reste personnelle.</p><p>Un bloc <strong>Travail à rendre</strong> demande un lien, un texte court ou un lien accompagné d’un commentaire. Vous choisissez si la remise est obligatoire. Les apprenants disposent d’un brouillon, puis d’un envoi explicite.</p><p>Dans leur suivi, consultez les remises et donnez un retour. <strong>Autoriser une nouvelle remise</strong> permet à l’apprenant de corriger son travail tout en conservant les versions précédentes.</p>'],
+                ['title'=>'QCM et travaux à rendre', 'html'=>'<p>Les QCM s’insèrent dans les blocs de texte. L’aide de l’éditeur présente les formats disponibles : <strong>classique, strict, en classe, adaptatif, formulaire nominatif et formulaire anonyme</strong>. Vérifiez les questions dans l’aperçu. Sous chaque question, une ligne facultative <code>$ Explication</code> aide à comprendre une réponse non entièrement correcte, en italique dans les résultats. En classe, elle attend la révélation et reste personnelle.</p><p>Un bloc <strong>Travail à rendre</strong> demande un lien, un texte court ou un lien accompagné d’un commentaire. Vous choisissez si la remise est obligatoire. Les apprenants disposent d’un brouillon, puis d’un envoi explicite.</p><p>Dans leur suivi, consultez les remises et donnez un retour. <strong>Autoriser une nouvelle remise</strong> permet à l’apprenant de corriger son travail tout en conservant les versions précédentes.</p>'],
                 ['title'=>'Annonces et discussions', 'html'=>'<p>Les annonces diffusent des informations au parcours ou aux destinataires choisis. Utilisez les modèles lorsque vous envoyez régulièrement le même type de message.</p><p>Les discussions doivent être autorisées dans les paramètres du parcours. L’icône de discussion donne alors accès aux échanges proposés avec les apprenants et les collègues autorisés. Le responsable du parcours dispose de fonctions de gestion des discussions de son parcours.</p><p>Sur téléphone, le menu à trois points rassemble notamment <strong>Nouvelle discussion</strong> et les notifications. Les notifications dépendent aussi des autorisations de l’appareil.</p>'],
                 ['title'=>'Garder des interactions simples', 'html'=>'<p>Un clic suffit pour ouvrir une rubrique, changer de parcours ou afficher des réglages. Une action qui enregistre des données peut prendre plus de temps : attendez sa confirmation.</p><p>Si une vérification de session apparaît, suivez-la avant de reprendre. En cas de coupure réseau, conservez la page contenant votre saisie. Un message de conflit invite à recharger les données pour éviter d’écraser le travail d’un collègue.</p>'],
             ],
@@ -111,6 +111,37 @@ $ Explication facultative
                 ['title'=>'Configurer SMTP — superadmin', 'html'=>'<p>Dans <strong>Superadministration → Serveur de messagerie</strong>, renseignez le serveur, le port, la sécurité TLS, les identifiants et l’expéditeur, puis activez SMTP. Enregistrez avant d’envoyer un test à votre propre adresse.</p><p>Mot de passe vide : secret conservé. SMTP désactivé : messagerie habituelle du serveur. SMTP indisponible : messages en attente, puis nouvelle tentative.</p>'],
             ],
             'tip_title'=>'Disponibilité des courriels', 'tip'=>'Testez la livraison avant une séance utilisant les codes. La file traite les codes en priorité. L’administrateur du serveur peut activer la tâche planifiée d’envoi pour une livraison régulière, même sans navigation dans liike.',
+        ],
+        [
+            'id'=>'formulaires', 'title'=>'Recueillir des réponses avec un formulaire',
+            'lead'=>'Les formulaires conservent les réponses données. Ils ne calculent aucune note et ne modifient pas les statistiques des QCM.',
+            'cards'=>[
+                ['title'=>'Choisir le mode', 'html'=>'<p>Dans <strong>Créer un QCM en Markdown</strong>, choisissez <strong>Formulaire nominatif</strong> (<code>:::form_na</code>) ou <strong>Formulaire anonyme</strong> (<code>:::form_xy</code>). Le mode nominatif exige une connexion et reprend automatiquement le nom du compte. Par un lien externe, une personne non connectée doit se connecter avant de répondre. Le mode anonyme ne rattache aucune réponse au compte connecté.</p>'],
+                ['title'=>'Écrire les questions', 'html'=>'<pre>:::form_xy[Votre avis]
+# Quel support préférez-vous ?
+[unique]
+[-] Texte
+[-] Illustration
+
+# Quels sujets souhaitez-vous approfondir ?
+[multiple]
+[-] Théorie
+[-] Pratique
+
+# Une suggestion ?
+[paragraphe][facultatif]
+:::</pre><p>Sous chaque question <code>#</code>, indiquez <code>[texte]</code>, <code>[paragraphe]</code>, <code>[prenom]</code>, <code>[nom]</code>, <code>[courriel]</code>, <code>[nombre]</code>, <code>[date]</code>, <code>[unique]</code> ou <code>[multiple]</code>. Sans type, un champ texte est proposé ; si des choix sont présents, ils sont à choix unique. Ajoutez <code>[facultatif]</code> au type pour rendre une réponse facultative. Chaque choix commence par <code>[-]</code> ; les marques <code>[v]</code> et <code>[x]</code> sont également acceptées, sans signification de correction.</p><p>Le titre entre crochets après le marqueur est facultatif. Maximum : 50 questions, 30 choix par question, 500 caractères par réponse courte et 4 000 par paragraphe.</p>'],
+            ],
+            'tip_title'=>'Préparer une nouvelle collecte', 'tip'=>'Utilisez un formulaire par bloc Markdown pour faciliter son suivi. Pour recommencer une collecte, créez un nouveau bloc.',
+        ],
+        [
+            'id'=>'collecter-formulaires', 'title'=>'Diffuser et consulter les réponses',
+            'lead'=>'Choisissez un parcours ou un lien anonyme, puis retrouvez les réponses envoyées et leurs exports.',
+            'cards'=>[
+                ['title'=>'Proposer et consulter', 'html'=>'<p>Ajoutez la page dans un parcours, généralement en <strong>Consultation simple</strong>. Le formulaire ne produit pas de note, quel que soit le type de cette étape. Pour un sondage anonyme sans compte, activez <strong>Utilisation externe</strong> dans le partage du contenu.</p><p>Le menu à trois points de chaque étape propose <strong>Réponses aux formulaires</strong> : seuls les enseignants du parcours peuvent les consulter. Dans l’éditeur de la page, le même lien donne au propriétaire les réponses reçues par son lien externe. Une copie ou une intégration du contenu ne copie pas les réponses des autres parcours.</p><p>Les exports <strong>PDF</strong> et <strong>CSV</strong> contiennent les réponses, leurs questions et leur date. Le CSV, lisible dans Excel, comporte une ligne par question et réponse ; le PDF sépare les participants. Au-delà de 500 envois, utilisez le CSV.</p>'],
+                ['title'=>'Un envoi définitif', 'html'=>'<p>La personne confirme son envoi. Elle ne peut ensuite ni modifier ses réponses ni renvoyer le même formulaire. Une modification du formulaire conserve les anciennes réponses avec la version des questions correspondante, sans rouvrir les envois précédents. Pour une nouvelle collecte, créez un nouveau bloc Markdown ; un formulaire par bloc simplifie son suivi.</p><p>Pour un formulaire anonyme, la reconnaissance dépend du navigateur et de son cookie pendant 180 jours. Un autre navigateur ou un cookie effacé permet un nouvel envoi : il ne s’agit pas d’une garantie d’unicité par personne. Ne demandez pas de nom, de courriel ou de texte identifiable si vous souhaitez préserver l’anonymat.</p>'],
+            ],
+            'tip_title'=>'Conservation', 'tip'=>'Les réponses restent disponibles avec les questions telles que les personnes les ont vues. Supprimer définitivement un compte retire ses réponses nominatives lors du nettoyage ; les réponses anonymes ne peuvent pas lui être rattachées. Supprimer définitivement une page ou son étape retire les réponses correspondantes. Archiver ne les efface pas. Supprimer seulement un bloc garde les réponses historiques de la page.',
         ],
     ],
 ];

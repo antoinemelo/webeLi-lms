@@ -43,6 +43,8 @@
       help.querySelector('[data-qcm-examples-panel]').hidden = select.value === 'adaptive_settings';
       if (examples[select.value]) example.textContent = examples[select.value];
       help.querySelectorAll('[data-qcm-mode-help]').forEach((text) => { text.hidden = text.dataset.qcmModeHelp !== select.value; });
+      help.querySelector('[data-form-help]').hidden = !select.value.startsWith('form_');
+      help.querySelector('[data-qcm-standard-help]').hidden = select.value.startsWith('form_');
       status.textContent = '';
     });
     help.querySelectorAll('.adaptive-settings').forEach((settings) => settings.addEventListener('submit', async (event) => {

@@ -16,6 +16,9 @@ require_once $applicationRoot . '/app/bootstrap.php';
 require_once $applicationRoot . '/app/actions.php';
 require_once $applicationRoot . '/app/views.php';
 
+if(in_array($_GET['view']??'',['learn','shared-content'],true))forms_browser_secret(true);
+
+
 register_shutdown_function(static function()use($applicationRoot):void{
     // Slow notification transports must not hold this browser's session lock.
     if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
@@ -26,6 +29,9 @@ register_shutdown_function(static function()use($applicationRoot):void{
     if(mail_cron_is_active($applicationRoot))return;
     try{outbox_send_pending_batch(db(),MAIL_OUTBOX_BATCH_SIZE);}catch(Throwable){}
 });
+
+if(($_GET['view']??'')==='form-submit')questionnaire_submit_http();
+if(($_GET['view']??'')==='form-responses')questionnaire_results_http();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['restart_login'])) {
     unset($_SESSION['login_teacher_id'],$_SESSION['student_email_flow'],$_SESSION['student_email_binding']);
