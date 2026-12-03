@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 return [
+    'Réponses au formulaire'=>['en'=>'Form responses','de'=>'Formularantworten','it'=>'Risposte al modulo','es'=>'Respuestas al formulario'],
     'Question obligatoire'=>['en'=>'Required question','de'=>'Pflichtfrage','it'=>'Domanda obbligatoria','es'=>'Pregunta obligatoria'],
     'Nombre hors des limites autorisées.'=>['en'=>'Number outside the allowed range.','de'=>'Zahl außerhalb des zulässigen Bereichs.','it'=>'Numero fuori dai limiti consentiti.','es'=>'Número fuera de los límites permitidos.'],
     'Respectez la précision demandée pour le nombre.'=>['en'=>'Use the requested numeric precision.','de'=>'Beachten Sie die geforderte Zahlengenauigkeit.','it'=>'Rispetta la precisione richiesta per il numero.','es'=>'Respeta la precisión indicada para el número.'],

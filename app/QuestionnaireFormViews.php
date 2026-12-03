@@ -218,5 +218,5 @@ function questionnaire_results_link(int $pageId,int $itemId=0,string $class='but
 {
     if(!isset(questionnaire_page_ids(db(),[$pageId])[$pageId]))return '';
     if(!$itemId&&!teacher_owns_page(db(),$pageId,(int)actor()['id']))return '';
-    return '<a class="'.e($class).'" href="'.e(route('form-responses',$itemId?['item'=>$itemId]:['page'=>$pageId])).'"><i class="bi bi-ui-checks" aria-hidden="true"></i> <span>'.e(t('Réponses aux formulaires')).'</span></a>';
+    return '<a class="'.e($class).' d-inline-flex align-items-center gap-2" href="'.e(route('form-responses',$itemId?['item'=>$itemId]:['page'=>$pageId])).'"><i class="bi bi-ui-checks" aria-hidden="true"></i><span>'.e(t('Réponses au formulaire')).'</span></a>';
 }
