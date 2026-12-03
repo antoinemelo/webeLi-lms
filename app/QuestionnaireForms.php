@@ -110,7 +110,7 @@ final class QuestionnaireForms
     }
 
     /** Canonical decimal strings avoid rounding around range boundaries and precision limits. */
-    private static function decimal(string $value): ?string
+    public static function decimal(string $value): ?string
     {
         $value=str_replace(',','.',trim($value));
         $value=preg_replace('/^([+-]?)\./','${1}0.',$value);

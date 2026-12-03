@@ -2,6 +2,18 @@
 declare(strict_types=1);
 
 return [
+    'Tous les parcours et le lien externe'=>['en'=>'All courses and the external link','de'=>'Alle Kurse und der externe Link','it'=>'Tutti i corsi e il link esterno','es'=>'Todos los cursos y el enlace externo'],
+    'Parcours / origine'=>['en'=>'Course / source','de'=>'Kurs / Herkunft','it'=>'Corso / origine','es'=>'Curso / origen'],
+    'Synthèse des réponses'=>['en'=>'Response summary','de'=>'Zusammenfassung der Antworten','it'=>'Riepilogo delle risposte','es'=>'Resumen de respuestas'],
+    'réponse(s) reçue(s)'=>['en'=>'response(s) received','de'=>'eingegangene Antwort(en)','it'=>'risposta/e ricevuta/e','es'=>'respuesta(s) recibida(s)'],
+    ':answered réponses renseignées · :missing sans réponse'=>['en'=>':answered answered · :missing unanswered','de'=>':answered beantwortet · :missing unbeantwortet','it'=>':answered risposte compilate · :missing senza risposta','es'=>':answered respuestas completadas · :missing sin respuesta'],
+    'Aucune valeur renseignée.'=>['en'=>'No value provided.','de'=>'Kein Wert angegeben.','it'=>'Nessun valore indicato.','es'=>'No se ha indicado ningún valor.'],
+    'Pourcentages calculés sur les réponses renseignées.'=>['en'=>'Percentages are based on non-empty responses.','de'=>'Prozentangaben beziehen sich auf ausgefüllte Antworten.','it'=>'Percentuali calcolate sulle risposte compilate.','es'=>'Porcentajes calculados sobre las respuestas completadas.'],
+    'Nombre de réponses par valeur, de la plus fréquente à la moins fréquente.'=>['en'=>'Responses per value, from most to least frequent.','de'=>'Antworten je Wert, von der häufigsten zur seltensten Angabe.','it'=>'Risposte per valore, dal più frequente al meno frequente.','es'=>'Respuestas por valor, del más frecuente al menos frecuente.'],
+    'Dates : Europe/Zurich'=>['en'=>'Dates: Europe/Zurich','de'=>'Datumsangaben: Europe/Zurich','it'=>'Date: Europe/Zurich','es'=>'Fechas: Europe/Zurich'],
+    'Nom / adresse IP'=>['en'=>'Name / IP address','de'=>'Name / IP-Adresse','it'=>'Nome / indirizzo IP','es'=>'Nombre / dirección IP'],
+    'Parcours / date'=>['en'=>'Course / date','de'=>'Kurs / Datum','it'=>'Corso / data','es'=>'Curso / fecha'],
+    'Version de la question'=>['en'=>'Question version','de'=>'Frageversion','it'=>'Versione della domanda','es'=>'Versión de la pregunta'],
     'Réponses au formulaire'=>['en'=>'Form responses','de'=>'Formularantworten','it'=>'Risposte al modulo','es'=>'Respuestas al formulario'],
     'Question obligatoire'=>['en'=>'Required question','de'=>'Pflichtfrage','it'=>'Domanda obbligatoria','es'=>'Pregunta obligatoria'],
     'Nombre hors des limites autorisées.'=>['en'=>'Number outside the allowed range.','de'=>'Zahl außerhalb des zulässigen Bereichs.','it'=>'Numero fuori dai limiti consentiti.','es'=>'Número fuera de los límites permitidos.'],

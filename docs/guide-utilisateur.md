@@ -341,6 +341,14 @@ Activez **Utilisation externe** dans **Partager ce contenu** et transmettez le l
 
 La durée estimée du contenu reste la limite totale. Une reprise dans le même navigateur conserve les questions et les chronomètres ; un nouvel essai est possible après la fin. Le corrigé et ses explications sont temporaires, et le score reste consultable dans ce navigateur pendant une heure. Les QCM tiers nécessitent aussi l’autorisation **Utilisation externe** de leurs propriétaires. Retirer le partage ferme l’accès à la suite du test.
 
+#### Consulter et exporter les réponses aux formulaires
+
+Dans l’éditeur, **Réponses au formulaire**, sous **Commentaires** à droite, permet au propriétaire de retrouver tous les envois de ce contenu : tous les parcours, y compris ceux des collègues utilisant cette source, et le lien externe. Depuis le menu d’une étape, seuls les envois de cette étape sont accessibles à son équipe enseignante. Une copie indépendante conserve ses propres réponses.
+
+La page affiche uniquement le **nombre de réponses reçues** et les liens PDF et CSV. Le PDF regroupe les réponses par question : tableaux avec nom ou adresse IP, parcours/date et réponse pour les textes, téléphones, courriels et autres champs ; anneaux avec pourcentages pour `[nb]` ; barres triées de la valeur la plus fréquente à la moins fréquente pour `[n]`. Les pourcentages portent sur les réponses renseignées ; les absences sont indiquées séparément et zéro reste une valeur. Les questions révisées sont distinguées et les questions inchangées restent regroupées.
+
+Le **CSV** conserve le détail, une ligne par question et envoi, avec origine, nom, IP, date UTC et version. Les tabulations, virgules, points-virgules, guillemets et retours à la ligne dans une réponse restent dans une même cellule lors d’une ouverture CSV correcte (séparateur point-virgule). Au-delà de 500 envois ou pour un PDF trop volumineux, utilisez le CSV.
+
 #### Téléphones et numéros dans les formulaires
 
 Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres contrôlés :
