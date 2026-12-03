@@ -39,8 +39,11 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
         }catch(InvalidArgumentException $e){return $html.'<p class="alert alert-warning">'.e(t($e->getMessage())).'</p></section>';}
     }
     $html.='<p>'.e(t($preview?'Aperçu : aucun envoi ni enregistrement.':($named?'Votre nom est associé à vos réponses. L’envoi est définitif.':'Votre compte n’est pas associé aux réponses. L’envoi est définitif.'))).'</p>';
+    $html.='<p class="questionnaire-hint">'.e(t('La date d’envoi et votre adresse IP sont conservées avec les réponses, y compris pour un formulaire anonyme.')).'</p>';
     if($named&&!$preview)$html.='<p><strong>'.e(actor()['name']).'</strong></p>';
     $html.='<form method="post" action="'.e(route('form-submit')).'" data-questionnaire data-confirm="'.e(t('Envoyer définitivement ces réponses ?')).'" data-error="'.e(t('Envoi impossible. Vos réponses restent affichées.')).'">'.csrf_field();
+    // Not an identity field: hidden from people, assistive technology and autofill.
+    $html.='<div hidden aria-hidden="true"><label>Website<input type="text" name="contact_url" value="" tabindex="-1" autocomplete="off"></label></div>';
     foreach(['block'=>$blockId,'index'=>$section['index'],'item'=>$itemId,'share'=>$share,'fingerprint'=>QuestionnaireForms::fingerprint($section)] as $key=>$value)$html.='<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
     foreach($section['questions'] as $i=>$q){
         $name='answers[q'.$i.']';$required=$q['required']?' required':'';
@@ -64,6 +67,10 @@ function questionnaire_submit_http(): never
     if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);header('Allow: POST');echo '{}';exit;}
     if((int)($_SERVER['CONTENT_LENGTH']??0)>262144){http_response_code(413);echo json_encode(['error'=>t('Formulaire trop volumineux.')]);exit;}
     verify_csrf();
+    // Check before looking up the form or creating its dedicated database.
+    if(!is_string($_POST['contact_url']??null)||$_POST['contact_url']!==''){
+        http_response_code(400);echo json_encode(['error'=>t('Envoi refusé. Rechargez le formulaire avant de réessayer.')]);exit;
+    }
     try{
         foreach(['block','index','item'] as $key)if(!is_string($_POST[$key]??null)||!ctype_digit($_POST[$key]))throw new InvalidArgumentException('Requête invalide.');
         foreach(['share','fingerprint'] as $key)if(!is_string($_POST[$key]??null)||strlen($_POST[$key])>64)throw new InvalidArgumentException('Requête invalide.');
@@ -71,9 +78,12 @@ function questionnaire_submit_http(): never
         $user=actor();$ctx=QuestionnaireForms::context(db(),(int)$_POST['block'],(int)$_POST['index'],(int)$_POST['item'],$_POST['share'],$user);
         $person=QuestionnaireForms::respondent($ctx,$user,forms_browser_secret());
         $store=QuestionnaireForms::store(db());if(!$store)throw new RuntimeException('Stockage indisponible.');
-        $store->submit($ctx,$person,$_POST['fingerprint'],$_POST['answers']??[]);
+        $store->submit($ctx,$person,$_POST['fingerprint'],$_POST['answers']??[],QuestionnaireForms::connectionIp($_SERVER));
         if(!str_contains($_SERVER['HTTP_ACCEPT']??'','application/json')){header('Location: '.($ctx['item_id']?route('learn',['item'=>$ctx['item_id']]):route('shared-content',['share'=>$_POST['share'],'mode'=>'external'])),true,303);exit;}
         echo json_encode(['message'=>t('Vos réponses ont été envoyées. Cet envoi est définitif.')],JSON_THROW_ON_ERROR);
+    }catch(QuestionnaireFormRateLimit $e){
+        http_response_code(429);header('Retry-After: '.$e->retryAfter);
+        echo json_encode(['error'=>t('Trop d’envois pour le moment. Réessayez dans :minutes min sans fermer cette page.',['minutes'=>(int)ceil($e->retryAfter/60)]),'retry_after'=>$e->retryAfter]);
     }catch(DomainException $e){http_response_code(409);echo json_encode(['error'=>t($e->getMessage())]);}
     catch(InvalidArgumentException $e){http_response_code(400);echo json_encode(['error'=>t($e->getMessage())]);}
     catch(Throwable $e){error_log('liike forms submission: '.get_class($e));http_response_code(503);echo json_encode(['error'=>t('Envoi momentanément impossible. Réessayez sans fermer cette page.')]);}
@@ -95,12 +105,12 @@ function questionnaire_results_context(PDO $core,int $itemId,int $pageId,array $
 }
 function questionnaire_rows(QuestionnaireForms $store,string $scope,int $limit=0,int $offset=0): PDOStatement
 {
-    $q=$store->db->prepare('SELECT r.id,r.respondent_name,r.submitted_at,r.answers,v.definition,v.fingerprint FROM form_responses r JOIN form_versions v ON v.id=r.version_id WHERE r.scope=? ORDER BY r.id'.($limit>0?' LIMIT '.max(1,$limit).' OFFSET '.max(0,$offset):''));$q->execute([$scope]);return $q;
+    $q=$store->db->prepare('SELECT r.id,r.respondent_name,r.submitted_at,r.submission_ip,r.answers,v.definition,v.fingerprint FROM form_responses r JOIN form_versions v ON v.id=r.version_id WHERE r.scope=? ORDER BY r.id'.($limit>0?' LIMIT '.max(1,$limit).' OFFSET '.max(0,$offset):''));$q->execute([$scope]);return $q;
 }
 function questionnaire_response_html(array $row): string
 {
     $definition=json_decode($row['definition'],true,512,JSON_THROW_ON_ERROR);$answers=json_decode($row['answers'],true,512,JSON_THROW_ON_ERROR);
-    $html='<article class="questionnaire-response"><h2>'.e($row['respondent_name']??t('Réponse anonyme')).'</h2><p class="muted">'.e($definition['title']).' · '.e(progress_pdf_date($row['submitted_at'],true)).'</p><dl>';
+    $html='<article class="questionnaire-response"><h2>'.e($row['respondent_name']??t('Réponse anonyme')).'</h2><p class="muted">'.e($definition['title']).' · '.e(progress_pdf_date($row['submitted_at'],true)).' (Europe/Zurich)'.(!empty($row['submission_ip'])?' · '.e(t('Adresse IP')).' : '.e($row['submission_ip']):'').'</p><dl>';
     foreach($definition['questions'] as $i=>$q){$value=QuestionnaireForms::answerText($q,$answers[$i]??'');$html.='<dt><strong>'.e($q['title']).'</strong></dt><dd>'.($value===''?'—':nl2br(e($value))).'</dd>';}
     return $html.'</dl></article>';
 }
@@ -120,8 +130,8 @@ function questionnaire_results_http(): never
     if($format!=='html'&&session_status()===PHP_SESSION_ACTIVE)session_write_close();
     if($format==='csv'){
         header('Content-Type: text/csv; charset=UTF-8');header('Content-Disposition: attachment; filename="reponses-formulaires.csv"');
-        $out=fopen('php://output','wb');fwrite($out,"\xEF\xBB\xBF");fputcsv($out,array_map('t',['Réponse','Nom','Date (UTC)','Formulaire','Version','Question','Réponse donnée']),';','"','');
-        if($store)foreach(questionnaire_rows($store,$ctx['scope']) as $row){$d=json_decode($row['definition'],true);$answers=json_decode($row['answers'],true);foreach($d['questions'] as $i=>$question)fputcsv($out,array_map('questionnaire_csv_cell',[(string)$row['id'],$row['respondent_name']??t('Anonyme'),$row['submitted_at'],$d['title'],substr($row['fingerprint'],0,12),$question['title'],QuestionnaireForms::answerText($question,$answers[$i]??'')]),';','"','');}fclose($out);exit;
+        $out=fopen('php://output','wb');fwrite($out,"\xEF\xBB\xBF");fputcsv($out,array_map('t',['Réponse','Nom','Date (UTC)','Adresse IP','Formulaire','Version','Question','Réponse donnée']),';','"','');
+        if($store)foreach(questionnaire_rows($store,$ctx['scope']) as $row){$d=json_decode($row['definition'],true);$answers=json_decode($row['answers'],true);foreach($d['questions'] as $i=>$question)fputcsv($out,array_map('questionnaire_csv_cell',[(string)$row['id'],$row['respondent_name']??t('Anonyme'),$row['submitted_at'],$row['submission_ip']??'',$d['title'],substr($row['fingerprint'],0,12),$question['title'],QuestionnaireForms::answerText($question,$answers[$i]??'')]),';','"','');}fclose($out);exit;
     }
     if($format==='pdf'){
         if($count>500){http_response_code(413);exit(t('Cet export dépasse 500 réponses. Utilisez le CSV pour télécharger toutes les réponses.'));}

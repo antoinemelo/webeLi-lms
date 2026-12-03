@@ -153,6 +153,14 @@
   };
   const updateCounter=()=>{if(!form)return;const size=Array.from(body.value).length;counter.textContent=`${size} / 256`;counter.hidden=size<224;body.setCustomValidity(size>256?labels.length || '256 caractères maximum.':'');submit.disabled=sending||!canWrite||!body.value.trim()||size>256;fitInput();};
   body?.addEventListener('input',updateCounter);body?.addEventListener('focus',queueViewport);body?.addEventListener('blur',queueViewport);updateCounter();
+  // Keep the mobile keyboard's newline behaviour; desktop shortcuts use the normal submit path.
+  const desktopKeyboard=window.matchMedia('(hover: hover) and (pointer: fine)');
+  body?.addEventListener('keydown',event=>{
+    if(!desktopKeyboard.matches||event.isComposing||event.keyCode===229||event.shiftKey||event.ctrlKey||event.altKey||event.metaKey)return;
+    if(event.key!=='Enter'&&event.key!=='F9')return;
+    event.preventDefault();
+    if(!event.repeat&&!submit.disabled)form.requestSubmit(submit);
+  });
   const cancelEdit=()=>{editing=null;if(body)body.value=draft;draft='';if(cancel)cancel.hidden=true;setSubmitLabel(text('send','Envoyer'));updateCounter();};cancel?.addEventListener('click',cancelEdit);
   const timeFormat=new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Europe/Zurich',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   const dayFormat=new Intl.DateTimeFormat(document.documentElement.lang,{timeZone:'Europe/Zurich',day:'numeric',month:'long',year:'numeric'});
@@ -197,12 +205,14 @@
   older?.addEventListener('click',()=>load(Math.min(...messages.keys())));list.addEventListener('scroll',markRead);
   submit?.addEventListener('pointerdown',event=>{if(mobile.matches&&document.activeElement===body)event.preventDefault();});
   form?.addEventListener('submit',async event=>{
-    event.preventDefault();if(sending||!canWrite||!body.reportValidity())return;sending=true;submit.disabled=true;const sentBody=body.value;
+    event.preventDefault();if(sending||!canWrite||!body.reportValidity())return;sending=true;submit.disabled=true;const sentBody=body.value;let saved=false;
     try{
       await post(editing?'messaging_edit':'messaging_send',{thread,body:sentBody,request_key:requestKey,message_id:String(editing?.id||0),revision:String(editing?.revision??0)});
       if(editing)cancelEdit();else{if(body.value===sentBody)body.value='';requestKey=crypto.randomUUID();form.elements.request_key.value=requestKey;}
-      updateCounter();await load();list.scrollTop=list.scrollHeight;await markRead();
+      saved=true;
     }catch(e){error.textContent=e.message;}finally{sending=false;updateCounter();}
+    // The server has acknowledged the message; background refresh must not block the next one.
+    if(saved){await load();list.scrollTop=list.scrollHeight;await markRead();}
   });
   load();const poll=setInterval(()=>load(),5000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();});window.addEventListener('pagehide',()=>clearInterval(poll),{once:true});
 })();

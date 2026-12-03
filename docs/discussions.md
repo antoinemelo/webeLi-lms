@@ -71,3 +71,7 @@ Sur téléphone, le fil ouvert utilise toute la zone visible et suit les changem
 Le scénario `node tests/messaging_browser.mjs` couvre aussi l’échange enseignant–enseignant, le choix des collègues autorisés, le fil unique dans les deux sens, les réponses, les corrections, les compteurs et le retrait des droits.
 
 Le scénario `node tests/messaging_layout_browser.mjs` vérifie cette présentation dans Chromium, avec une réduction simulée de la zone visible pour le clavier. Il couvre aussi la pagination, la stabilité du défilement, l’envoi et la modification. Le comportement du clavier natif iOS/Android reste à vérifier sur appareil réel.
+
+### Raccourcis dans le champ du message
+
+Sur ordinateur, **Entrée** ou **F9** envoie le message (ou enregistre sa modification). **Maj+Entrée** insère un retour à la ligne. Sur téléphone, Entrée passe à la ligne ; utilisez le bouton d’envoi pour transmettre le message.

@@ -23,6 +23,7 @@ function questionnaire_forms_prune(PDO $core,QuestionnaireForms $store,bool $for
         if(count($rows)<500)$cursor=0;
         $db->prepare("INSERT INTO form_maintenance VALUES('cursor',?) ON CONFLICT(name) DO UPDATE SET value=excluded.value")->execute([$cursor]);
         $db->exec('DELETE FROM form_versions WHERE NOT EXISTS(SELECT 1 FROM form_responses WHERE version_id=form_versions.id)');
+        $db->prepare('DELETE FROM form_submission_events WHERE accepted_at<=?')->execute([time()-86400]);
         $db->exec('COMMIT');$writing=false;
         $db->query('PRAGMA incremental_vacuum(64)')->fetchAll();
         if($force)$db->exec('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -36,6 +37,6 @@ function questionnaire_forms_housekeeping(PDO $core,bool $force=false): array
     if($file===''||!is_file(dirname($file).'/forms.sqlite'))return [];
     $db=new PDO('sqlite:'.dirname($file).'/forms.sqlite');
     // Background cleanup never creates or migrates a database.
-    if((int)$db->query('PRAGMA user_version')->fetchColumn()!==1)return [];
+    if((int)$db->query('PRAGMA user_version')->fetchColumn()!==QuestionnaireForms::SCHEMA_VERSION)return [];
     return questionnaire_forms_prune($core,new QuestionnaireForms($db),$force);
 }

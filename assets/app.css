@@ -33,7 +33,7 @@ button,a,summary{touch-action:manipulation}
 .avatar.large{width:4.5rem;height:4.5rem;border-radius:1.35rem;font-size:1.2rem}
 .app-shell{max-width:1200px;padding-block:2.6rem 7rem}
 .bottom-nav{display:none}
-.toast-message{position:fixed;z-index:1090;top:5.25rem;right:1.5rem;max-width:min(28rem,calc(100vw - 2rem));animation:toast 4.5s both}
+.toast-message{position:fixed;z-index:1090;top:5.25rem;right:1.5rem;max-width:min(28rem,calc(100vw - 2rem));animation:toast 4.5s both;pointer-events:none}
 @keyframes toast{0%{opacity:0;transform:translateY(-.75rem)}
 8%,88%{opacity:1;transform:none}
 100%{opacity:0;pointer-events:none}

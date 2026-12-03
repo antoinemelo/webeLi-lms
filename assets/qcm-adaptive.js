@@ -76,9 +76,10 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
     if (state.feedback) content.append(node('p', `${labels[state.feedback.result]} · ${state.feedback.title}\n${labels.expected} : ${state.feedback.correct.join(' ; ')}`, 'adaptive-feedback'));
     const question = state.question; if (!question) return;
     const clocks = node('div', undefined, 'adaptive-clocks');
-    const total = node('span'), current = node('span'); clocks.append(total, current); content.append(clocks);
+    const total = node('span'), current = node('span'); clocks.append(total, current);
     const form = node('form');
     const group = node('fieldset'); group.append(node('legend', `${labels.question} ${question.ordinal} · ${question.title}`));
+    group.append(clocks);
     group.append(node('p', question.multiple ? labels.multiple : labels.single));
     for (const option of question.answers) {
       const label = node('label', undefined, 'adaptive-option');

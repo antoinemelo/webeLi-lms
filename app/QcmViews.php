@@ -22,10 +22,10 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         '', '# '.t('Autre question'),'[2][60][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),':::']);
     foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[u]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[m]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[p][f]',':::']);
     $modes=[
-        'qcm'=>[t('Classique'),':::qcm'],
-        'qcm_strict'=>[t('Strict'),':::qcm_strict'],
-        'qcm_classe'=>[t('En classe'),':::qcm_classe'],
-        'qcm_adap'=>[t('Adaptatif'),':::qcm_adap'],
+        'qcm'=>[t('QCM classique'),':::qcm'],
+        'qcm_strict'=>[t('QCM strict'),':::qcm_strict'],
+        'qcm_classe'=>[t('QCM en classe'),':::qcm_classe'],
+        'qcm_adap'=>[t('QCM adaptatif'),':::qcm_adap'],
         'form_na'=>[t('Formulaire nominatif'),':::form_na'],
         'form_xy'=>[t('Formulaire anonyme'),':::form_xy'],
     ];
@@ -47,14 +47,15 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
       <div data-form-help hidden>
         <p><?=e(t('Les formulaires conservent les réponses, sans note ni correction. Un envoi est définitif.'))?></p>
         <p><?=e(t('form_na exige une connexion et reprend automatiquement le nom du compte, y compris par un lien externe. form_xy ne rattache pas les réponses au compte et peut être proposé sans connexion en Utilisation externe.'))?></p>
-        <p><?=e(t('Sous chaque question #, choisissez [t] pour un texte court, [c] pour un texte court en majuscules, [p] pour un paragraphe, [@] pour un courriel, [n] pour un nombre, [d] pour une date, [u] pour un choix unique ou [m] pour plusieurs choix. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
+        <p><?=e(t('Sous chaque question #, choisissez [tc] pour un texte court, [tm] pour un texte court en majuscules, [p] pour un paragraphe, [@] pour un courriel, [n] pour un nombre, [d] pour une date, [u] pour un choix unique ou [m] pour plusieurs choix. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
         <p><?=e(t('Pour les choix, ajoutez une ligne [-] par proposition. Il n’y a aucune bonne ou mauvaise réponse. Les marques [v] et [x] sont aussi acceptées comme simples choix, sans correction.'))?></p>
-        <p><?=e(t('Le type [c] affiche et enregistre le texte en majuscules, y compris les lettres accentuées.'))?></p>
-        <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [t][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
+        <p><?=e(t('Le type [tm] affiche et enregistre le texte en majuscules, y compris les lettres accentuées.'))?></p>
+        <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [tc][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
         <p><?=e(t('Un formulaire accepte 50 questions au maximum, 30 choix par question, 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
         <p><?=e(t('Les réponses se consultent avec Réponses aux formulaires : dans le menu de l’étape pour un parcours, dans l’éditeur pour les réponses externes. Elles sont exportables en PDF et CSV.'))?></p>
         <p><?=e(t('Une modification conserve les anciennes réponses avec leurs questions d’origine. Elle ne permet pas de répondre à nouveau : créez un nouveau bloc pour une nouvelle collecte.'))?></p>
         <p><?=e(t('Pour préserver l’anonymat, ne demandez pas de nom, de courriel ou d’information identifiable dans un formulaire anonyme. Ces champs ne sont jamais préremplis automatiquement.'))?></p>
+        <p><?=e(t('La date d’envoi et l’adresse IP sont conservées avec chaque réponse, y compris anonyme, et figurent dans les résultats et les exports.'))?></p>
         <p><a href="<?=e(route('user-guide'))?>#formulaires"><?=e(t('Lire le guide des formulaires'))?></a></p>
       </div>
       <div data-qcm-standard-help>
@@ -129,7 +130,7 @@ function render_qcm_class_page(array $user): void
     $teacher=$context['teacher'];$projection=$teacher&&($_GET['projection']??'')==='1';
     $params=['item'=>$item,'block'=>$block,'key'=>$key];
     $strings=qcm_class_labels();
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?=e(t('QCM en classe'))?> · <?=e($context['item']['title'])?></title><link rel="stylesheet" href="assets/app.css?v=171"><link rel="stylesheet" href="assets/qcm-modes.css?v=4"></head>
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?=e(t('QCM en classe'))?> · <?=e($context['item']['title'])?></title><link rel="stylesheet" href="assets/app.css?v=192"><link rel="stylesheet" href="assets/qcm-modes.css?v=4"></head>
     <body class="qcm-class-page<?=$projection?' qcm-projection':''?>" data-csrf="<?=e(csrf_token())?>">
     <main class="qcm-live" data-qcm-live data-teacher="<?=$teacher?'1':'0'?>" data-projection="<?=$projection?'1':'0'?>" data-context="<?=e(json_encode($params,JSON_THROW_ON_ERROR))?>" data-labels="<?=e(json_encode($strings,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
       <header class="qcm-live-header"><a class="back" href="<?=e(route($teacher?'teacher-preview-page':'learn',['item'=>$item]))?>">← <?=e(t('Retour à l’étape'))?></a><div class="qcm-live-tools"><?php if($teacher&&!$projection): ?><a class="button secondary" href="<?=e(route('qcm-class',$params+['projection'=>1]))?>" target="_blank" rel="noopener"><?=e(t('Ouvrir la projection'))?></a><?php endif; ?><button type="button" class="button secondary" data-qcm-fullscreen><?=e(t('Plein écran'))?></button></div></header>

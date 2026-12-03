@@ -31,6 +31,8 @@ function messaging_http_action(string $action): never
 function messaging_http_get(string $view): never
 {
     $user=actor();if(!$user)messaging_json(['authenticated'=>false],401);
+    // Read-only polling and exports must not hold up navigation from the same browser.
+    if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     try{
         if($view==='notification-status'){$unread=messaging_unread($user);messaging_json(['count'=>$unread+count(unread_announcements_for_user(db(),(int)$user['id'])),'messages'=>$unread]);}
         if($view==='discussion-data'){
