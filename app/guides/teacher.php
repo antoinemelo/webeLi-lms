@@ -135,6 +135,34 @@ $ Explication facultative
             'tip_title'=>'Préparer une nouvelle collecte', 'tip'=>'Utilisez un formulaire par bloc Markdown pour faciliter son suivi. Pour recommencer une collecte, créez un nouveau bloc.',
         ],
         [
+            'id'=>'nombres-formulaires', 'title'=>'Des nombres contrôlés',
+            'lead'=>'Proposez des valeurs à choisir ou encadrez la saisie avec des bornes et une précision.',
+            'cards'=>[
+                ['title'=>'Choisir avec des boutons radio', 'html'=>'<pre>[nb](0-3)
+[nb](0,5,10)</pre><p>Le premier exemple affiche <strong>0, 1, 2 et 3</strong> ; le second uniquement <strong>0, 5 et 10</strong>. Une seule réponse est possible. Aucun choix n’est présélectionné.</p><p>Un intervalle génère des entiers, bornes incluses. Une liste peut contenir des décimaux avec un point : <code>[nb](0,0.5,1)</code>. Prévoyez de 2 à 30 valeurs distinctes, sans lignes <code>[-]</code> supplémentaires.</p>'],
+                ['title'=>'Limiter la saisie dans un champ nombre', 'html'=>'<pre>[n]
+[n](0-3)
+[n](0-3){#}
+[n](0-3){#.#}</pre><p><code>[n]</code> seul accepte un nombre sans borne imposée. <code>(0-3)</code> limite la valeur de 0 à 3, <strong>bornes incluses</strong>. Sans format, les décimales sont acceptées.</p><p><code>{#}</code> impose un entier. <code>{#.#}</code> accepte au maximum une décimale : 2 ou 2.5 conviennent, 2.55 est refusé. Aucun arrondi automatique ne modifie la réponse.</p>'],
+                ['title'=>'Adapter les bornes et la précision', 'html'=>'<p>Les bornes peuvent être négatives ou décimales : <code>[n](-2.5-3.5){#.#}</code>. <code>{#.##}</code> permet deux décimales au maximum ; jusqu’à 30 avec autant de <code>#</code> après le point.</p><p>Pour <code>[n]</code>, le <code>#</code> avant le point ne limite pas la longueur de la partie entière. Pour un identifiant de longueur fixe avec des zéros initiaux, utilisez <code>[nf]</code>.</p>'],
+            ],
+            'tip_title'=>'Contrôles et champs facultatifs', 'tip'=>'Ajoutez [f] après le type ou ses réglages, par exemple [nb](0,5,10)[f]. Les limites et la précision sont contrôlées dans le navigateur et côté serveur. Une modification conserve les anciennes réponses avec leurs réglages d’origine.',
+        ],
+        [
+            'id'=>'formats-formulaires', 'title'=>'Des formats de saisie précis',
+            'lead'=>'Des choix guidés, des numéros formatés et des courriels dans un seul champ.',
+            'cards'=>[
+                ['title'=>'Téléphones et indicatifs', 'html'=>'<pre>[nt](+41,+33){## ### ####}
+[nt](+41 79,+41 78){### ####}</pre><p>Dans le champ de l’indicatif, <strong>+</strong> affiche les options ; <strong>+41</strong> les filtre. Choisissez au toucher ou avec les flèches et Entrée. Avec une seule option, le préfixe reste fixe devant le numéro.</p><p>Exemples : <strong>+41 98 765 4321</strong> et <strong>+41 79 123 4567</strong>. Sans masque, <code>[nt](+41,+33)</code> accepte une longueur variable. Limite : 15 chiffres, indicatif compris.</p>'],
+                ['title'=>'Références et zéros initiaux', 'html'=>'<pre>[nf](756){.####.####.##}
+[nf]{###-##-###}</pre><p>Le préfixe <strong>756</strong> est imposé devant la saisie. Exemples : <strong>756.0123.4567.89</strong> et <strong>012-34-567</strong>. Les chiffres seuls et le numéro complet sont acceptés ; la mise en forme se fait en quittant le champ.</p><p>Chaque <code>#</code> représente un chiffre. Séparateurs et zéros initiaux restent conservés dans les réponses et les exports. Pour <code>[nf]</code>, le masque est obligatoire : jusqu’à 30 chiffres à saisir.</p>'],
+                ['title'=>'Courriels : un seul champ', 'html'=>'<pre>[@]
+[@](@eduge.ch,@gmail.com)
+[@](@gmail.com,@yahoo.com,@)</pre><p><code>[@]</code> seul accepte tous les domaines valides. Avec des options, taper <strong>prenom@</strong> fait apparaître les propositions dans le même champ ; la suite de la saisie filtre la liste.</p><p>Sans <code>@</code> seul dans les options, les domaines sont imposés. Avec <code>@</code>, <strong>Autre domaine</strong> autorise une autre adresse valide. Avec <code>[@](@eduge.ch)</code>, seul ce domaine est accepté.</p>'],
+            ],
+            'tip_title'=>'Champs facultatifs', 'tip'=>'Ajoutez [f] après le type ou après ses réglages : [nt](+41,+33){## ### ####}[f] ou [@](@eduge.ch)[f]. Le champ laissé vide reste vide. Les formats et les domaines autorisés sont aussi contrôlés côté serveur.',
+        ],
+        [
             'id'=>'collecter-formulaires', 'title'=>'Diffuser et consulter les réponses',
             'lead'=>'Choisissez un parcours ou un lien anonyme, puis retrouvez les réponses envoyées et leurs exports.',
             'cards'=>[

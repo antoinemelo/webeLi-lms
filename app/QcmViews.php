@@ -50,6 +50,31 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         <p><?=e(t('Sous chaque question #, choisissez [tc] pour un texte court, [tm] pour un texte court en majuscules, [p] pour un paragraphe, [@] pour un courriel, [n] pour un nombre, [d] pour une date, [u] pour un choix unique ou [m] pour plusieurs choix. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
         <p><?=e(t('Pour les choix, ajoutez une ligne [-] par proposition. Il n’y a aucune bonne ou mauvaise réponse. Les marques [v] et [x] sont aussi acceptées comme simples choix, sans correction.'))?></p>
         <p><?=e(t('Le type [tm] affiche et enregistre le texte en majuscules, y compris les lettres accentuées.'))?></p>
+        <p><?=e(t('[nb] propose un choix numérique unique sous forme de boutons radio. (0-3) génère 0, 1, 2 et 3 ; (0,5,10) propose seulement 0, 5 et 10. Un intervalle utilise des entiers et inclut ses bornes. Une liste peut contenir des décimaux, écrits avec un point. Prévoyez de 2 à 30 choix distincts, sans ajouter de lignes [-].'))?></p>
+        <pre>[nb](0-3)
+[nb](0,5,10)
+[n]
+[n](0-3)
+[n](0-3){#}
+[n](0-3){#.#}
+[n]{#.##}[f]</pre>
+        <p><?=e(t('[n] reste un champ nombre. Les bornes entre parenthèses sont facultatives et inclusives ; sans bornes, aucune limite pédagogique n’est imposée. {#} impose un entier ; {#.#} autorise au maximum une décimale ; {#.##} au maximum deux. Sans format, les décimales sont libres. Le # avant le point ne limite pas le nombre de chiffres de la partie entière. Une saisie trop précise est refusée, jamais arrondie.'))?></p>
+        <p><?=e(t('Les bornes peuvent être négatives ou décimales, par exemple [n](-2.5-3.5){#.#}. Les contrôles sont aussi appliqués côté serveur. Ajoutez [f] pour rendre le champ facultatif, par exemple [nb](0,5,10)[f].'))?></p>
+        <p><?=e(t('[nt] crée un téléphone : indiquez les préfixes autorisés entre parenthèses, séparés par des virgules. Pendant la saisie de l’indicatif, les suggestions se filtrent : + propose +41 et +33 ; +41 ne garde que les préfixes correspondants. Une seule option reste fixe devant le numéro.'))?></p>
+        <pre>[nt](+41,+33)
+[nt](+41,+33){## ### ####}
+[nt](+41 79,+41 78,+41 77,+41 76){### ####}
+[nf](756){.####.####.##}
+[nf]{###-##-###}</pre>
+        <p><?=e(t('[nf] crée un numéro formaté : le préfixe entre parenthèses est facultatif et fixe. Le format entre accolades est obligatoire. Chaque # représente exactement un chiffre ; les espaces, points, tirets, barres obliques et parenthèses du format sont conservés.'))?></p>
+        <p><?=e(t('Exemples : +41 98 765 4321, +41 79 123 4567, 756.0123.4567.89 et 012-34-567. Saisissez les chiffres ou collez le numéro complet : la mise en forme se fait en quittant le champ. Les zéros initiaux restent conservés.'))?></p>
+        <p><?=e(t('Un téléphone accepte au maximum 15 chiffres, indicatif compris. Ajoutez [f] pour le rendre facultatif, par exemple [nt](+41,+33){## ### ####}[f].'))?></p>
+        <p><?=e(t('Le courriel se saisit toujours dans un seul champ. Avec des options, les domaines sont proposés dès la saisie de @, puis filtrés pendant la frappe. Sans options, [@] accepte tous les domaines valides.'))?></p>
+        <pre>[@]
+[@](@eduge.ch,@gmail.com)
+[@](@gmail.com,@yahoo.com,@)
+[@](@eduge.ch)[f]</pre>
+        <p><?=e(t('Sans @ seul dans les options, seuls les domaines listés sont autorisés. Ajouter @ propose aussi Autre domaine et permet toute autre adresse valide. Les options ne changent pas la validation du courriel.'))?></p>
         <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [tc][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
         <p><?=e(t('Un formulaire accepte 50 questions au maximum, 30 choix par question, 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
         <p><?=e(t('Les réponses se consultent avec Réponses aux formulaires : dans le menu de l’étape pour un parcours, dans l’éditeur pour les réponses externes. Elles sont exportables en PDF et CSV.'))?></p>

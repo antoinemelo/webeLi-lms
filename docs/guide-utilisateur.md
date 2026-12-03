@@ -341,6 +341,48 @@ Activez **Utilisation externe** dans **Partager ce contenu** et transmettez le l
 
 La durée estimée du contenu reste la limite totale. Une reprise dans le même navigateur conserve les questions et les chronomètres ; un nouvel essai est possible après la fin. Le corrigé et ses explications sont temporaires, et le score reste consultable dans ce navigateur pendant une heure. Les QCM tiers nécessitent aussi l’autorisation **Utilisation externe** de leurs propriétaires. Retirer le partage ferme l’accès à la suite du test.
 
+#### Téléphones et numéros dans les formulaires
+
+Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres contrôlés :
+
+```text
+# Choisir un niveau parmi 0, 1, 2 et 3
+[nb](0-3)
+# Choisir parmi 0, 5 et 10
+[nb](0,5,10)
+# Saisir un nombre de 0 à 3
+[n](0-3)
+# Saisir un entier de 0 à 3
+[n](0-3){#}
+# Saisir un nombre de 0 à 3 au dixième
+[n](0-3){#.#}
+```
+
+`[nb]` affiche des **boutons radio**, sans présélection. Un intervalle génère tous les entiers entre ses bornes incluses ; une liste propose exactement ses valeurs. Prévoyez de 2 à 30 valeurs distinctes, sans lignes `[-]` supplémentaires. Les listes peuvent contenir des décimaux, écrits avec un point : `[nb](0,0.5,1)`.
+
+`[n]` seul reste un champ numérique libre. Les bornes et la précision sont facultatives et cumulables. `{#}` impose un entier ; `{#.#}` autorise au maximum une décimale ; `{#.##}` au maximum deux (jusqu’à 30). La partie entière peut avoir plusieurs chiffres. Les bornes sont inclusives et peuvent être négatives ou décimales : `[n](-2.5-3.5){#.#}`. Une valeur trop précise est refusée, jamais arrondie. Un nombre entier convient aussi lorsque des décimales sont autorisées. Le navigateur et le serveur contrôlent les réponses. Ajoutez `[f]` pour une question facultative, par exemple `[nb](0,5,10)[f]` ou `[n]{#.##}[f]`.
+
+Les formulaires acceptent `[nt]` pour un téléphone et `[nf]` pour un numéro formaté. Les options s’écrivent entre parenthèses et le format entre accolades :
+
+```text
+# Téléphone
+[nt](+41,+33){## ### ####}
+# Mobile
+[nt](+41 79,+41 78,+41 77,+41 76){### ####}
+# Référence avec préfixe imposé
+[nf](756){.####.####.##}
+# Code sans préfixe
+[nf]{###-##-###}
+```
+
+Dans l’espace de l’indicatif, saisir `+` affiche les propositions ; saisir `+41` filtre la liste. Le choix se fait au toucher ou avec les flèches et Entrée. Avec une seule option, le préfixe reste fixe devant la saisie.
+
+Chaque `#` représente exactement un chiffre. Les exemples produisent respectivement `+41 98 765 4321`, `+41 79 123 4567`, `756.0123.4567.89` et `012-34-567`. Les zéros initiaux sont conservés, ainsi que le préfixe et les séparateurs dans les réponses et les exports. On peut saisir les chiffres seuls ou coller le numéro complet ; le format est appliqué en quittant le champ et contrôlé côté serveur.
+
+Pour un téléphone de longueur variable, utilisez `[nt](+41,+33)` sans masque ; le total reste limité à 15 chiffres, indicatif compris. Le masque est obligatoire avec `[nf]`. Ajoutez `[f]` pour un champ facultatif, par exemple `[nt](+41,+33){## ### ####}[f]`.
+
+Les courriels se saisissent dans un seul champ. `[@]` accepte tous les domaines valides. Avec `[@](@eduge.ch,@gmail.com)`, saisir `prenom@` propose ces deux domaines, puis `prenom@edu` filtre sur `eduge.ch` ; les autres domaines sont refusés. Avec `[@](@gmail.com,@yahoo.com,@)`, les propositions restent disponibles et l’option `@` seul autorise tout autre domaine valide. Ajoutez `[f]` pour un courriel facultatif, par exemple `[@](@eduge.ch)[f]`.
+
 #### Préparer un QCM adaptatif
 
 Dans l’éditeur de page, ouvrez **Créer un questionnaire** (icône de questionnaire près du titre), sélectionnez **QCM adaptatif**, puis **Copier l’exemple**. Collez-le dans un bloc **Texte Markdown** et adaptez les questions. Le modal détaille les paramètres, les durées et le score ; son lien ouvre la page correspondante du guide dans un autre onglet.

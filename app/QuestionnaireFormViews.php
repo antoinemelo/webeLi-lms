@@ -16,7 +16,54 @@ function forms_browser_secret(bool $create=false): string
 function questionnaire_assets(): string
 {
     static $sent=false;if($sent)return '';$sent=true;
-    return '<link rel="stylesheet" href="assets/forms.css?v=1"><script src="assets/forms.js?v=2" defer></script>';
+    return '<link rel="stylesheet" href="assets/forms.css?v=3"><script src="assets/forms.js?v=4" defer></script>';
+}
+function questionnaire_scalar_input(array $question,string $name,string $id): string
+{
+    $attributes=' step="any"';$hints=[];
+    if(isset($question['min'])){
+        $attributes.=' min="'.e($question['min']).'" max="'.e($question['max']).'"';
+        $hints[]=t('De :min à :max, bornes incluses.',['min'=>$question['min'],'max'=>$question['max']]);
+    }
+    if(isset($question['precision'])){
+        $precision=(int)$question['precision'];
+        $hints[]=$precision===0?t('Nombre entier.'):t('Au maximum :count décimale(s).',['count'=>$precision]);
+        $attributes.=' data-scalar-precision="'.$precision.'" data-precision-error="'.e(t('Respectez la précision demandée pour le nombre.')).'"';
+        // HTML step is based on min. Keep custom precision checking if min is off that grid.
+        if(strlen(explode('.',$question['min']??'0',2)[1]??'')<=$precision){
+            $step=$precision===0?'1':'0.'.str_repeat('0',$precision-1).'1';$attributes=str_replace('step="any"','step="'.$step.'"',$attributes);
+        }
+    }
+    $html='<input class="form-control" type="number" inputmode="decimal" name="'.$name.'" aria-label="'.e($question['title']).'"'.$attributes.($question['required']?' required':'').($hints?' aria-describedby="'.$id.'-hint"':'').'>';
+    if($hints)$html.='<p class="questionnaire-hint mt-2" id="'.$id.'-hint">'.e(implode(' ',$hints)).'</p>';
+    return $html;
+}
+function questionnaire_affix_picker(array $options,string $name,string $id,string $label): string
+{
+    if(count($options)===1)return '<span class="questionnaire-fixed-prefix">'.e($options[0]).'</span><input type="hidden" data-affix-input name="'.$name.'" value="'.e($options[0]).'">';
+    $html='<div class="questionnaire-affix-picker"><input class="form-control" type="tel" name="'.$name.'" data-affix-input autocomplete="off" placeholder="+" aria-label="'.e($label).'" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'.$id.'-options" maxlength="30"><div class="questionnaire-affix-options" id="'.$id.'-options" role="listbox" aria-label="'.e($label).'" hidden>';
+    foreach($options as $i=>$option)$html.='<button type="button" role="option" tabindex="-1" id="'.$id.'-option-'.$i.'" data-affix-option="'.e($option).'" aria-selected="false">'.e($option).'</button>';
+    return $html.'</div></div>';
+}
+function questionnaire_email_input(array $question,string $name,string $id): string
+{
+    $html='<div class="questionnaire-email" data-email-field data-email-error="'.e(t('Choisissez un domaine autorisé.')).'"><input class="form-control" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" name="'.$name.'" data-email-value maxlength="254" aria-label="'.e($question['title']).'" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'.$id.'-options"'.($question['required']?' required':'').'><div class="questionnaire-affix-options" id="'.$id.'-options" role="listbox" aria-label="'.e(t('Domaines proposés')).'" hidden>';
+    foreach($question['domains'] as $i=>$domain)$html.='<button type="button" role="option" tabindex="-1" id="'.$id.'-option-'.$i.'" data-email-domain="'.e($domain).'" aria-selected="false">'.e($domain==='@'?t('Autre domaine'):$domain).'</button>';
+    return $html.'</div></div>';
+}
+function questionnaire_number_input(array $question,string $name,string $id): string
+{
+    $phone=$question['kind']==='telephone';$prefix=$phone?$question['prefixes'][0]:$question['prefix'];$mask=$question['mask'];
+    $example=$prefix.($phone?' ':'').str_replace('#','0',$mask?:'000000000');
+    $html='<div class="questionnaire-number" data-number-field data-number-kind="'.e($question['kind']).'" data-number-mask="'.e($mask).'" data-number-prefix="'.e($prefix).'" data-number-error="'.e(t('Respectez le format demandé pour le numéro.')).'" data-prefix-error="'.e(t('Choisissez un indicatif autorisé.')).'" data-number-example-label="'.e(t('Format attendu : :example')).'"><div class="questionnaire-number-row">';
+    if($phone){
+        $html.=questionnaire_affix_picker($question['prefixes'],$name.'[prefix]',$id,t('Indicatif').' · '.$question['title']);
+    }elseif($prefix!==''){
+        $html.='<span class="questionnaire-fixed-prefix">'.e($prefix).'</span>';
+    }
+    $html.='<input class="form-control" type="'.($phone?'tel':'text').'" inputmode="'.($phone?'tel':'numeric').'" autocomplete="'.($phone?'tel-national':'off').'" name="'.$name.($phone?'[number]':'').'" data-number-value maxlength="160" aria-label="'.e($question['title']).'"'.($mask!==''?' placeholder="'.e(str_replace('#','0',$mask)).'" aria-describedby="'.$id.'-hint"':'').($question['required']?' required':'').'></div>';
+    if($mask!=='')$html.='<p class="questionnaire-hint" data-number-hint id="'.$id.'-hint">'.e(t('Format attendu : :example',['example'=>$example])).'</p>';
+    return $html.'</div>';
 }
 function render_questionnaire_static(array $section): string
 {
@@ -26,8 +73,10 @@ function render_questionnaire_static(array $section): string
 }
 function render_questionnaire_form(array $section,int $blockId,int $itemId=0,string $share='',bool $preview=false): string
 {
+    static $previewSequence=0;
+    $domId='form-'.$blockId.'-'.$section['index'].($preview&&$blockId===0?'-preview-'.(++$previewSequence):'');
     $html=questionnaire_assets();$named=$section['mode']==='form_na';
-    $html.='<section class="questionnaire-card" id="form-'.$blockId.'-'.$section['index'].'"><header><h3>'.e($section['title']?:t('Formulaire')).'</h3><span>'.e(t($named?'Formulaire nominatif':'Formulaire anonyme')).'</span></header>';
+    $html.='<section class="questionnaire-card" id="'.$domId.'"><header><h3>'.e($section['title']?:t('Formulaire')).'</h3><span>'.e(t($named?'Formulaire nominatif':'Formulaire anonyme')).'</span></header>';
     if(!$section['valid'])return $html.'<p class="alert alert-warning">'.e(t('Formulaire incomplet : vérifiez les questions et leurs types.')).'</p></section>';
     if($share!==''&&$named&&!actor())return $html.'<p>'.e(t('Connectez-vous pour répondre à ce formulaire nominatif. Votre nom sera associé aux réponses.')).'</p><a class="btn btn-dark" href="'.e(route('login')).'">'.e(t('Se connecter')).'</a></section>';
     if(!$preview){
@@ -49,10 +98,13 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
         $name='answers[q'.$i.']';$required=$q['required']?' required':'';
         $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span aria-label="'.e(t('Obligatoire')).'">*</span>':' <small>('.e(t('Facultatif')).')</small>').'</legend>';
         if($q['choices']){
-            $html.='<p class="questionnaire-hint">'.e(t($q['kind']==='multiple'?'Plusieurs choix possibles':'Un seul choix')).'</p><div class="questionnaire-choices"'.($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
+            $html.='<p class="questionnaire-hint">'.e(t($q['kind']==='multiple'?'Plusieurs choix possibles':'Un seul choix')).'</p><div class="questionnaire-choices'.(!empty($q['numeric_choices'])?' questionnaire-numeric-choices':'').'"'.($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
             foreach($q['choices'] as $k=>$choice)$html.='<label><input type="'.($q['kind']==='multiple'?'checkbox':'radio').'" name="'.$name.'[]" value="'.$k.'"'.($q['kind']==='unique'?$required:'').'><span>'.e($choice).'</span></label>';
             $html.='</div>';
-        }elseif($q['kind']==='paragraphe')$html.='<textarea class="form-control" name="'.$name.'" rows="3" maxlength="4000" aria-label="'.e($q['title']).'"'.$required.'></textarea>';
+        }elseif($q['kind']==='nombre')$html.=questionnaire_scalar_input($q,$name,$domId.'-q'.$i);
+        elseif($q['kind']==='courriel_domaine')$html.=questionnaire_email_input($q,$name,$domId.'-q'.$i);
+        elseif(in_array($q['kind'],['telephone','nombre_formate'],true))$html.=questionnaire_number_input($q,$name,$domId.'-q'.$i);
+        elseif($q['kind']==='paragraphe')$html.='<textarea class="form-control" name="'.$name.'" rows="3" maxlength="4000" aria-label="'.e($q['title']).'"'.$required.'></textarea>';
         else{
             $type=match($q['kind']){'courriel'=>'email','nombre'=>'number','date'=>'date',default=>'text'};
             $html.='<input class="form-control" type="'.$type.'" name="'.$name.'" maxlength="500" aria-label="'.e($q['title']).'"'.($q['kind']==='majuscules'?' data-uppercase autocapitalize="characters"':'').($type==='number'?' step="any"':'').$required.'>';

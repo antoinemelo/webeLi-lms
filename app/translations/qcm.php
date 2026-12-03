@@ -2,6 +2,18 @@
 declare(strict_types=1);
 
 return [
+    'Nombre hors des limites autorisées.'=>['en'=>'Number outside the allowed range.','de'=>'Zahl außerhalb des zulässigen Bereichs.','it'=>'Numero fuori dai limiti consentiti.','es'=>'Número fuera de los límites permitidos.'],
+    'Respectez la précision demandée pour le nombre.'=>['en'=>'Use the requested numeric precision.','de'=>'Beachten Sie die geforderte Zahlengenauigkeit.','it'=>'Rispetta la precisione richiesta per il numero.','es'=>'Respeta la precisión indicada para el número.'],
+    'De :min à :max, bornes incluses.'=>['en'=>'From :min to :max, inclusive.','de'=>'Von :min bis :max, einschließlich der Grenzen.','it'=>'Da :min a :max, estremi inclusi.','es'=>'De :min a :max, ambos incluidos.'],
+    'Nombre entier.'=>['en'=>'Whole number.','de'=>'Ganze Zahl.','it'=>'Numero intero.','es'=>'Número entero.'],
+    'Au maximum :count décimale(s).'=>['en'=>'At most :count decimal place(s).','de'=>'Höchstens :count Nachkommastelle(n).','it'=>'Al massimo :count cifra/e decimale/i.','es'=>'Como máximo :count decimal(es).'],
+    'Choisissez un domaine autorisé.'=>['en'=>'Choose an allowed email domain.','de'=>'Wählen Sie eine zulässige E-Mail-Domain.','it'=>'Scegli un dominio email consentito.','es'=>'Elige un dominio de correo permitido.'],
+    'Domaines proposés'=>['en'=>'Suggested domains','de'=>'Vorgeschlagene Domains','it'=>'Domini suggeriti','es'=>'Dominios sugeridos'],
+    'Autre domaine'=>['en'=>'Another domain','de'=>'Andere Domain','it'=>'Altro dominio','es'=>'Otro dominio'],
+    'Indicatif'=>['en'=>'Dialling prefix','de'=>'Vorwahl','it'=>'Prefisso telefonico','es'=>'Prefijo telefónico'],
+    'Respectez le format demandé pour le numéro.'=>['en'=>'Use the required number format.','de'=>'Halten Sie das vorgegebene Zahlenformat ein.','it'=>'Rispetta il formato richiesto per il numero.','es'=>'Respeta el formato solicitado para el número.'],
+    'Choisissez un indicatif autorisé.'=>['en'=>'Choose an allowed dialling prefix.','de'=>'Wählen Sie eine zulässige Vorwahl.','it'=>'Scegli un prefisso consentito.','es'=>'Elige un prefijo permitido.'],
+    'Format attendu : :example'=>['en'=>'Expected format: :example','de'=>'Erwartetes Format: :example','it'=>'Formato previsto: :example','es'=>'Formato esperado: :example'],
     'Trop d’envois pour le moment. Réessayez dans :minutes min sans fermer cette page.'=>['en'=>'Too many submissions at the moment. Try again in :minutes min without closing this page.','de'=>'Derzeit zu viele Übermittlungen. Versuchen Sie es in :minutes Min. erneut, ohne diese Seite zu schließen.','it'=>'Troppi invii al momento. Riprova tra :minutes min senza chiudere questa pagina.','es'=>'Demasiados envíos por ahora. Inténtalo de nuevo en :minutes min sin cerrar esta página.'],
     'Envoi refusé. Rechargez le formulaire avant de réessayer.'=>['en'=>'Submission refused. Reload the form before trying again.','de'=>'Übermittlung abgelehnt. Laden Sie das Formular neu und versuchen Sie es erneut.','it'=>'Invio rifiutato. Ricarica il modulo prima di riprovare.','es'=>'Envío rechazado. Recarga el formulario antes de volver a intentarlo.'],
     'QCM classique'=>['en'=>'Classic quiz','de'=>'Klassisches Quiz','it'=>'Quiz classico','es'=>'Cuestionario clásico'],
