@@ -96,7 +96,7 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
     foreach(['block'=>$blockId,'index'=>$section['index'],'item'=>$itemId,'share'=>$share,'fingerprint'=>QuestionnaireForms::fingerprint($section)] as $key=>$value)$html.='<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
     foreach($section['questions'] as $i=>$q){
         $name='answers[q'.$i.']';$required=$q['required']?' required':'';
-        $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span class="questionnaire-required" aria-label="'.e(t('Obligatoire')).'">*</span>':' <small>('.e(t('Facultatif')).')</small>').'</legend>';
+        $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span class="questionnaire-required" aria-label="'.e(t('Obligatoire')).'">*</span>':'').'</legend>';
         if($q['choices']){
             if($q['kind']==='multiple')$html.='<p class="questionnaire-hint">'.e(t('Plusieurs choix possibles')).'</p>';
             $html.='<div class="questionnaire-choices'.(!empty($q['numeric_choices'])?' questionnaire-numeric-choices':'').'"'.(!empty($q['numeric_choices'])?' style="--scale-count:'.count($q['choices']).'"':'').($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
@@ -112,7 +112,7 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
         }
         $html.='</fieldset>';
     }
-    return $html.'<p data-questionnaire-status role="status" aria-live="polite"></p><button class="button primary btn btn-dark" type="submit"'.($preview?' disabled':'').'>'.e(t('Envoyer mes réponses')).'</button></form></section>';
+    return $html.'<p class="questionnaire-hint"><span class="questionnaire-required" aria-hidden="true">*</span> '.e(t('Question obligatoire')).'</p><p data-questionnaire-status role="status" aria-live="polite"></p><button class="button primary btn btn-dark" type="submit"'.($preview?' disabled':'').'>'.e(t('Envoyer mes réponses')).'</button></form></section>';
 }
 function questionnaire_submit_http(): never
 {

@@ -9,7 +9,7 @@
     ".gitignore": "861e5d8f43ba9ae1821f0811b3c40bbd7975051aeb18150c8f0a9f9c0fb25c1b",
     ".htaccess": "a14510f953a59d5deba19829b33c924900b52ff7343033e025a4c926e1d7d674",
     "README.md": "1ebb7869d8c2dc6fd2d3497cb7d96805d1ae65a9d739c853bf05bed8c0a59335",
-    "VERSION": "26408ab0211684323862316ab9487df78267246a96be34d6c1e3345654a78e7a",
+    "VERSION": "9da1982eda931d119cf1e9f73c1681ac9284408345bb4c0abf08a4aa1beb30a0",
     "app/.htaccess": "dbdf47f62a27badc00789cd9369768de4d210117e6b04d534677154701c19435",
     "app/ActivityGrades.php": "9edf791df4214ed30e2301d910890824a00b10f94c6837798ea37b0b3f36b7d1",
     "app/ActivityResults.php": "07c2698a02d5df2d734220cef8e24ad41b5a5f573ba46b99d0e2b584609acca1",
@@ -835,7 +835,7 @@
     "app/QcmGuestViews.php": "2a2e911b63cb69fcbe756b520439137a3d78ad3018a8680767371551bf70ca35",
     "app/QcmViews.php": "5c13cd3131c840275fe88b8fa1cedcb099faf1ade7a91f61decc7539b5694961",
     "app/QuestionnaireFormMaintenance.php": "6db8f41d83eb4e1f1fecf81a3994700156c69b37f17f577350e091074049cdc4",
-    "app/QuestionnaireFormViews.php": "e9c3484f09b7db33bf54693457b18c08aa69401b992fce171522ca1517ca5e62",
+    "app/QuestionnaireFormViews.php": "10e046901cdd0fb6a4d679501f08f234c488e6650dd65174fbd6c0ff135002c9",
     "app/QuestionnaireForms.php": "dee1ba5b79ba73ee0fbd8603c7e8b2838bfae412a9373f1c4697f1f0818428b5",
     "app/QuizAttempts.php": "8fdbd89635d5f8afdf85a046f17de57750730588506b5e9eb31d9e1a9fa20c28",
     "app/RegistrationPolicy.php": "111ceb32ced945df441cb3e97dba6f6d200fe1c2138d6f515fea513155dcd5fb",
@@ -1197,7 +1197,7 @@
     "app/translations/it.php": "857a9823b3a02c95a8953f1e7c9d9ae135d2bebb53a85b19c6049ef9088c8400",
     "app/translations/messaging.php": "b10c147b154703fbbd1f2913fc0566bcbbb2d522aff58e0701129e2ffeaaefb3",
     "app/translations/progress.php": "cebc64d89814788cf3cc8870c685855cad8860e3109cc984d7cf6c1f80a11c96",
-    "app/translations/qcm.php": "ffa7f985e47e6a338b92455c81a93c8df07466de02a12904d22f6625323cfd2c",
+    "app/translations/qcm.php": "71e5efe3f710d422418baec7307c19d0c3a28663a757f55943f71c5dca55078f",
     "app/translations/quiz-attempts.php": "c1c1fac2fe3962c929f93048ff3f01173f90a6caa150fe9e4e39a86912fe1151",
     "app/translations/sharing.php": "b83720d8bcbf17cf7a70aa8b2a1245f2f5481c63c0cbca83677144227634ba15",
     "app/views.php": "188fec5bdf5023a258b63d215f6b44075a252934057f68c76bc495dfa53d780b",
@@ -1310,7 +1310,7 @@
     "uploads/fiche-observation.txt": "d9b69c7097c50404014528a90456de90240862f8602897df4515b4329a6ef5cc"
   },
   "format": 1,
-  "generated_at": "2026-12-03T09:02:00+00:00",
+  "generated_at": "2026-12-03T09:14:42+00:00",
   "manifest_url": "https://raw.githubusercontent.com/antoinemelo/webeLi-lms/main/RELEASE.json",
   "messaging_database_version": 1,
   "mutable_paths": [
@@ -1323,5 +1323,5 @@
     "vendor/"
   ],
   "repository": "git@github.com:antoinemelo/webeLi-lms.git",
-  "version": "2026Q4.61"
+  "version": "2026Q4.62"
 }
