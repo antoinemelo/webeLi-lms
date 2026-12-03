@@ -332,7 +332,7 @@ Les types de réponse utilisent uniquement les marqueurs courts : `[tc]` (texte 
 
 Les nombres saisis et les choix numériques peuvent être contrôlés :
 
-- `[nb](0-3)` génère quatre boutons radio : 0, 1, 2, 3 ; `[nb](0,5,10)` propose seulement ces trois valeurs. Un seul choix, sans présélection. De 2 à 30 valeurs distinctes ; intervalles entiers inclusifs, listes décimales possibles avec un point (`[nb](0,0.5,1)`). Ne pas ajouter de lignes `[-]`.
+- `[nb](0-3)` génère une échelle de quatre cercles reliés : 0, 1, 2, 3, avec les nombres au-dessus et un affichage adapté à la largeur disponible ; `[nb](0,5,10)` propose seulement ces trois valeurs. Un seul choix, sans présélection. De 2 à 10 valeurs distinctes ; intervalles entiers inclusifs, listes décimales possibles avec un point (`[nb](0,0.5,1)`). Ne pas ajouter de lignes `[-]`.
 - `[n]` reste un champ numérique sans bornes pédagogiques ni précision imposées ; `[n](0-3)` accepte toute valeur de 0 à 3, bornes incluses.
 - `[n](0-3){#}` exige un entier ; `[n](0-3){#.#}` accepte au maximum une décimale. `{#.##}` autorise au maximum deux décimales, et ainsi de suite jusqu’à 30. Le `#` avant le point ne limite pas la longueur de la partie entière. Les zéros décimaux non significatifs sont acceptés ; une valeur trop précise est refusée sans arrondi.
 - Bornes négatives/décimales possibles : `[n](-2.5-3.5){#.#}`. Les nombres des réglages utilisent un point décimal ; dans une liste `[nb]`, la virgule sépare les valeurs. La saisie numérique accepte également une virgule décimale lorsque le navigateur le permet, et côté serveur.

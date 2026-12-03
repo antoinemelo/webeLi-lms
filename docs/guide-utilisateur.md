@@ -358,7 +358,7 @@ Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres co
 [n](0-3){#.#}
 ```
 
-`[nb]` affiche des **boutons radio**, sans présélection. Un intervalle génère tous les entiers entre ses bornes incluses ; une liste propose exactement ses valeurs. Prévoyez de 2 à 30 valeurs distinctes, sans lignes `[-]` supplémentaires. Les listes peuvent contenir des décimaux, écrits avec un point : `[nb](0,0.5,1)`.
+`[nb]` affiche une **échelle de cercles reliés avec les nombres au-dessus**, sans présélection. Elle reste sur une ligne et adapte la taille des nombres à la largeur disponible, notamment sur téléphone. Un intervalle génère tous les entiers entre ses bornes incluses ; une liste propose exactement ses valeurs. Prévoyez de 2 à 10 valeurs distinctes, sans lignes `[-]` supplémentaires. Les listes peuvent contenir des décimaux, écrits avec un point : `[nb](0,0.5,1)`.
 
 `[n]` seul reste un champ numérique libre. Les bornes et la précision sont facultatives et cumulables. `{#}` impose un entier ; `{#.#}` autorise au maximum une décimale ; `{#.##}` au maximum deux (jusqu’à 30). La partie entière peut avoir plusieurs chiffres. Les bornes sont inclusives et peuvent être négatives ou décimales : `[n](-2.5-3.5){#.#}`. Une valeur trop précise est refusée, jamais arrondie. Un nombre entier convient aussi lorsque des décimales sont autorisées. Le navigateur et le serveur contrôlent les réponses. Ajoutez `[f]` pour une question facultative, par exemple `[nb](0,5,10)[f]` ou `[n]{#.##}[f]`.
 

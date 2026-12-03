@@ -130,7 +130,7 @@ $ Explication facultative
 
 # Une suggestion ?
 [p][f]
-:::</pre><p>Sous chaque question <code>#</code>, indiquez <code>[tc]</code> pour un texte court, <code>[tm]</code> pour un texte court affiché et enregistré en majuscules, <code>[p]</code> pour un paragraphe, <code>[@]</code> pour un courriel, <code>[n]</code> pour un nombre, <code>[d]</code> pour une date, <code>[u]</code> pour un choix unique ou <code>[m]</code> pour plusieurs choix. Sans type, un champ texte est proposé ; si des choix sont présents, ils sont à choix unique. Ajoutez <code>[f]</code> au type pour rendre une réponse facultative. Chaque choix commence par <code>[-]</code> ; les marques <code>[v]</code> et <code>[x]</code> sont également acceptées, sans signification de correction.</p><p>Le titre entre crochets après le marqueur est facultatif. Maximum : 50 questions, 30 choix par question, 500 caractères par réponse courte et 4 000 par paragraphe.</p>'],
+:::</pre><p>Sous chaque question <code>#</code>, indiquez <code>[tc]</code> pour un texte court, <code>[tm]</code> pour un texte court affiché et enregistré en majuscules, <code>[p]</code> pour un paragraphe, <code>[@]</code> pour un courriel, <code>[n]</code> pour un nombre, <code>[d]</code> pour une date, <code>[u]</code> pour un choix unique ou <code>[m]</code> pour plusieurs choix. Sans type, un champ texte est proposé ; si des choix sont présents, ils sont à choix unique. Ajoutez <code>[f]</code> au type pour rendre une réponse facultative. Chaque choix commence par <code>[-]</code> ; les marques <code>[v]</code> et <code>[x]</code> sont également acceptées, sans signification de correction.</p><p>Le titre entre crochets après le marqueur est facultatif. Maximum : 50 questions, 10 valeurs par échelle <code>[nb]</code>, 30 choix par question <code>[u]</code> ou <code>[m]</code>, 500 caractères par réponse courte et 4 000 par paragraphe.</p>'],
             ],
             'tip_title'=>'Préparer une nouvelle collecte', 'tip'=>'Utilisez un formulaire par bloc Markdown pour faciliter son suivi. Pour recommencer une collecte, créez un nouveau bloc.',
         ],
@@ -138,8 +138,8 @@ $ Explication facultative
             'id'=>'nombres-formulaires', 'title'=>'Des nombres contrôlés',
             'lead'=>'Proposez des valeurs à choisir ou encadrez la saisie avec des bornes et une précision.',
             'cards'=>[
-                ['title'=>'Choisir avec des boutons radio', 'html'=>'<pre>[nb](0-3)
-[nb](0,5,10)</pre><p>Le premier exemple affiche <strong>0, 1, 2 et 3</strong> ; le second uniquement <strong>0, 5 et 10</strong>. Une seule réponse est possible. Aucun choix n’est présélectionné.</p><p>Un intervalle génère des entiers, bornes incluses. Une liste peut contenir des décimaux avec un point : <code>[nb](0,0.5,1)</code>. Prévoyez de 2 à 30 valeurs distinctes, sans lignes <code>[-]</code> supplémentaires.</p>'],
+                ['title'=>'Choisir sur une échelle', 'html'=>'<pre>[nb](0-3)
+[nb](0,5,10)</pre><p>Le premier exemple affiche <strong>0, 1, 2 et 3</strong> ; le second uniquement <strong>0, 5 et 10</strong>. Les cercles sont reliés, avec les nombres au-dessus ; leur taille s’adapte à l’écran. Aucun choix n’est présélectionné.</p><p>Un intervalle génère des entiers, bornes incluses. Une liste peut contenir des décimaux avec un point : <code>[nb](0,0.5,1)</code>. Prévoyez de 2 à 10 valeurs distinctes, sans lignes <code>[-]</code> supplémentaires.</p>'],
                 ['title'=>'Limiter la saisie dans un champ nombre', 'html'=>'<pre>[n]
 [n](0-3)
 [n](0-3){#}

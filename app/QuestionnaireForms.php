@@ -149,10 +149,10 @@ final class QuestionnaireForms
             if($range!==null){
                 [$min,$max]=$range;
                 if(str_contains($min,'.')||str_contains($max,'.')||strlen(ltrim($min,'-'))>15||strlen(ltrim($max,'-'))>15)return null;
-                $count=(int)$max-(int)$min+1;if($count<2||$count>30)return null;
+                $count=(int)$max-(int)$min+1;if($count<2||$count>10)return null;
                 $choices=array_map('strval',range((int)$min,(int)$max));
             }else{
-                $choices=explode(',',$options);if(count($choices)<2||count($choices)>30)return null;
+                $choices=explode(',',$options);if(count($choices)<2||count($choices)>10)return null;
                 foreach($choices as &$choice){$choice=trim($choice);if(!preg_match('/^'.$number.'$/D',$choice)||($choice=self::decimal($choice))===null)return null;}unset($choice);
                 if(count(array_unique($choices))!==count($choices))return null;
             }

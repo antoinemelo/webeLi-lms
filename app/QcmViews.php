@@ -50,7 +50,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         <p><?=e(t('Sous chaque question #, choisissez [tc] pour un texte court, [tm] pour un texte court en majuscules, [p] pour un paragraphe, [@] pour un courriel, [n] pour un nombre, [d] pour une date, [u] pour un choix unique ou [m] pour plusieurs choix. Sans type, un texte est attendu ; avec des choix, le choix unique est utilisé.'))?></p>
         <p><?=e(t('Pour les choix, ajoutez une ligne [-] par proposition. Il n’y a aucune bonne ou mauvaise réponse. Les marques [v] et [x] sont aussi acceptées comme simples choix, sans correction.'))?></p>
         <p><?=e(t('Le type [tm] affiche et enregistre le texte en majuscules, y compris les lettres accentuées.'))?></p>
-        <p><?=e(t('[nb] propose un choix numérique unique sous forme de boutons radio. (0-3) génère 0, 1, 2 et 3 ; (0,5,10) propose seulement 0, 5 et 10. Un intervalle utilise des entiers et inclut ses bornes. Une liste peut contenir des décimaux, écrits avec un point. Prévoyez de 2 à 30 choix distincts, sans ajouter de lignes [-].'))?></p>
+        <p><?=e(t('[nb] propose une échelle de cercles reliés, avec les nombres au-dessus. Sa largeur et la taille des nombres s’adaptent à l’écran. (0-3) génère 0, 1, 2 et 3 ; (0,5,10) propose seulement 0, 5 et 10. Un intervalle utilise des entiers et inclut ses bornes. Une liste peut contenir des décimaux, écrits avec un point. Prévoyez de 2 à 10 choix distincts, sans ajouter de lignes [-].'))?></p>
         <pre>[nb](0-3)
 [nb](0,5,10)
 [n]
@@ -76,7 +76,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
 [@](@eduge.ch)[f]</pre>
         <p><?=e(t('Sans @ seul dans les options, seuls les domaines listés sont autorisés. Ajouter @ propose aussi Autre domaine et permet toute autre adresse valide. Les options ne changent pas la validation du courriel.'))?></p>
         <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [tc][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
-        <p><?=e(t('Un formulaire accepte 50 questions au maximum, 30 choix par question, 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
+        <p><?=e(t('Un formulaire accepte 50 questions au maximum, 10 valeurs par échelle [nb], 30 choix par question [u] ou [m], 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
         <p><?=e(t('Les réponses se consultent avec Réponses aux formulaires : dans le menu de l’étape pour un parcours, dans l’éditeur pour les réponses externes. Elles sont exportables en PDF et CSV.'))?></p>
         <p><?=e(t('Une modification conserve les anciennes réponses avec leurs questions d’origine. Elle ne permet pas de répondre à nouveau : créez un nouveau bloc pour une nouvelle collecte.'))?></p>
         <p><?=e(t('Pour préserver l’anonymat, ne demandez pas de nom, de courriel ou d’information identifiable dans un formulaire anonyme. Ces champs ne sont jamais préremplis automatiquement.'))?></p>

@@ -16,7 +16,7 @@ function forms_browser_secret(bool $create=false): string
 function questionnaire_assets(): string
 {
     static $sent=false;if($sent)return '';$sent=true;
-    return '<link rel="stylesheet" href="assets/forms.css?v=3"><script src="assets/forms.js?v=4" defer></script>';
+    return '<link rel="stylesheet" href="assets/forms.css?v=4"><script src="assets/forms.js?v=4" defer></script>';
 }
 function questionnaire_scalar_input(array $question,string $name,string $id): string
 {
@@ -96,9 +96,10 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
     foreach(['block'=>$blockId,'index'=>$section['index'],'item'=>$itemId,'share'=>$share,'fingerprint'=>QuestionnaireForms::fingerprint($section)] as $key=>$value)$html.='<input type="hidden" name="'.e($key).'" value="'.e($value).'">';
     foreach($section['questions'] as $i=>$q){
         $name='answers[q'.$i.']';$required=$q['required']?' required':'';
-        $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span aria-label="'.e(t('Obligatoire')).'">*</span>':' <small>('.e(t('Facultatif')).')</small>').'</legend>';
+        $html.='<fieldset class="questionnaire-question"><legend>'.e($q['title']).($q['required']?' <span class="questionnaire-required" aria-label="'.e(t('Obligatoire')).'">*</span>':' <small>('.e(t('Facultatif')).')</small>').'</legend>';
         if($q['choices']){
-            $html.='<p class="questionnaire-hint">'.e(t($q['kind']==='multiple'?'Plusieurs choix possibles':'Un seul choix')).'</p><div class="questionnaire-choices'.(!empty($q['numeric_choices'])?' questionnaire-numeric-choices':'').'"'.($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
+            if($q['kind']==='multiple')$html.='<p class="questionnaire-hint">'.e(t('Plusieurs choix possibles')).'</p>';
+            $html.='<div class="questionnaire-choices'.(!empty($q['numeric_choices'])?' questionnaire-numeric-choices':'').'"'.(!empty($q['numeric_choices'])?' style="--scale-count:'.count($q['choices']).'"':'').($q['kind']==='multiple'&&$q['required']?' data-required-choices':'').'>';
             foreach($q['choices'] as $k=>$choice)$html.='<label><input type="'.($q['kind']==='multiple'?'checkbox':'radio').'" name="'.$name.'[]" value="'.$k.'"'.($q['kind']==='unique'?$required:'').'><span>'.e($choice).'</span></label>';
             $html.='</div>';
         }elseif($q['kind']==='nombre')$html.=questionnaire_scalar_input($q,$name,$domId.'-q'.$i);
