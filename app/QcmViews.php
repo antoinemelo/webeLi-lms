@@ -22,20 +22,20 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         '', '# '.t('Autre question'),'[2][60][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),':::']);
     foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[u]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[m]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[p][f]',':::']);
     $modes=[
-        'qcm'=>[t('QCM classique'),':::qcm'],
-        'qcm_strict'=>[t('QCM strict'),':::qcm_strict'],
-        'qcm_classe'=>[t('QCM en classe'),':::qcm_classe'],
-        'qcm_adap'=>[t('QCM adaptatif'),':::qcm_adap'],
-        'form_na'=>[t('Formulaire nominatif'),':::form_na'],
-        'form_xy'=>[t('Formulaire anonyme'),':::form_xy'],
+        'qcm'=>t('QCM classique'),
+        'qcm_strict'=>t('QCM strict'),
+        'qcm_classe'=>t('QCM en classe'),
+        'qcm_adap'=>t('QCM adaptatif'),
+        'form_na'=>t('Formulaire nominatif'),
+        'form_xy'=>t('Formulaire anonyme'),
     ];
-    if(AdaptiveQcm::enabled())$modes['adaptive_settings']=[t('QCM adaptatif : réservoir et réglages'),''];
+    if(AdaptiveQcm::enabled())$modes['adaptive_settings']=t('QCM adaptatif : réservoir et réglages');
     $collator=class_exists('Collator')?new Collator(locale_code()):null;
     if($collator)$collator->setStrength(Collator::PRIMARY);
-    uasort($modes,static fn(array $left,array $right):int=>$collator?$collator->compare($left[0],$right[0]):strnatcasecmp($left[0],$right[0]));
+    uasort($modes,static fn(string $left,string $right):int=>$collator?$collator->compare($left,$right):strnatcasecmp($left,$right));
     ?><div class="modal-body qcm-authoring-modal" data-qcm-labels="<?=e(json_encode(Qcm::uiLabels(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>" data-qcm-examples="<?=e(json_encode($examples,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
       <label class="field" for="qcm-example-mode"><span><?=e(t('Mode du questionnaire'))?></span><select id="qcm-example-mode" data-qcm-example-mode>
-        <?php foreach($modes as $mode=>[$label,$marker]): ?><option value="<?=e($mode)?>" <?=$mode==='qcm'?'selected':''?>><?=e($label)?><?=$marker!==''?' · '.e($marker):''?></option><?php endforeach; ?>
+        <?php foreach($modes as $mode=>$label): ?><option value="<?=e($mode)?>" <?=$mode==='qcm'?'selected':''?>><?=e($label)?></option><?php endforeach; ?>
       </select></label>
       <div data-qcm-examples-panel>
       <p data-qcm-mode-help="qcm"><?=e(t('Questionnaire individuel dans la page, avec le fonctionnement habituel.'))?></p>

@@ -9,7 +9,7 @@
     ".gitignore": "861e5d8f43ba9ae1821f0811b3c40bbd7975051aeb18150c8f0a9f9c0fb25c1b",
     ".htaccess": "a14510f953a59d5deba19829b33c924900b52ff7343033e025a4c926e1d7d674",
     "README.md": "fd3443642bdd587923261dd5cf129316567d96b4a2b958e0085af8812dca30c4",
-    "VERSION": "d67cc8f6f0de0c6ae7ad9f006f288a53a106434b9faba88047f1e052ae10ebcc",
+    "VERSION": "3ce62c14ed7e3f084c1feb13277d357407eaa79f0e3367d60839df0a10eca2ce",
     "app/.htaccess": "dbdf47f62a27badc00789cd9369768de4d210117e6b04d534677154701c19435",
     "app/ActivityGrades.php": "9edf791df4214ed30e2301d910890824a00b10f94c6837798ea37b0b3f36b7d1",
     "app/ActivityResults.php": "07c2698a02d5df2d734220cef8e24ad41b5a5f573ba46b99d0e2b584609acca1",
@@ -833,7 +833,7 @@
     "app/QcmClass.php": "2b2f56a1450a5d4dd5ddf5a4f68fefe469a442515bb4c93b33bc80452e0fbbbc",
     "app/QcmGuest.php": "5d047ac763c397913eccfe00dd57268349bb2a99ce8e32a5ad57804d7c2028ea",
     "app/QcmGuestViews.php": "2a2e911b63cb69fcbe756b520439137a3d78ad3018a8680767371551bf70ca35",
-    "app/QcmViews.php": "1204923febee486767e35a30c38485d2b74135285794af5d8ff458d563133fe1",
+    "app/QcmViews.php": "b61d9a6cf602a6b2f0d7ad41aa6f78de03dec8410d95266254ad4d356d179d5a",
     "app/QuestionnaireFormMaintenance.php": "6db8f41d83eb4e1f1fecf81a3994700156c69b37f17f577350e091074049cdc4",
     "app/QuestionnaireFormViews.php": "20f5b045fe69943ba4c1b5cb525694b8539cc53bc84cc14f527cb4a28d63e8e4",
     "app/QuestionnaireForms.php": "f5db0203db8ff0a551f0b929c6d742e8a6d97dc514e3d782d76a35891b923569",
@@ -1310,7 +1310,7 @@
     "uploads/fiche-observation.txt": "d9b69c7097c50404014528a90456de90240862f8602897df4515b4329a6ef5cc"
   },
   "format": 1,
-  "generated_at": "2026-12-03T05:43:06+00:00",
+  "generated_at": "2026-12-03T05:49:15+00:00",
   "manifest_url": "https://raw.githubusercontent.com/antoinemelo/webeLi-lms/main/RELEASE.json",
   "messaging_database_version": 1,
   "mutable_paths": [
@@ -1323,5 +1323,5 @@
     "vendor/"
   ],
   "repository": "git@github.com:antoinemelo/webeLi-lms.git",
-  "version": "2026Q4.58"
+  "version": "2026Q4.59"
 }
