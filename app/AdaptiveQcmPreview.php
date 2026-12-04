@@ -19,7 +19,7 @@ final class AdaptiveQcmPreview
             $columns[]='pool_id';
             foreach($rows as &$row){$row['pool_id']=$this->store->storePool($row['pool']);$row['pool']='';}unset($row);
         }
-        $q=$this->store->db->prepare('INSERT INTO '.$table.' ('.implode(',',$columns).') VALUES ('.implode(',',array_fill(0,count($columns),'?')).')');
+        $q=$this->store->db->prepare('INSERT '.($table==='questions'?'OR IGNORE ':'').'INTO '.$table.' ('.implode(',',$columns).') VALUES ('.implode(',',array_fill(0,count($columns),'?')).')');
         foreach($rows as $row)$q->execute(array_map(static fn($column)=>$row[$column]??null,$columns));
     }
 
@@ -29,10 +29,11 @@ final class AdaptiveQcmPreview
         foreach($pool as $question)$rows[]=[
             'id'=>$question['id'],'owner_id'=>$question['owner_id'],'page_id'=>$question['page_id'],'block_id'=>$question['block_id'],
             'body'=>json_encode($question,JSON_THROW_ON_ERROR),
+            'canonical_id'=>AdaptiveQcm::canonicalId($question,(int)$question['page_id'],(int)$question['block_id']),
             'presentations'=>$question['stats']['presentations']??0,'correct'=>$question['stats']['correct']??0,
             'timed_answers'=>$question['stats']['timed_answers']??0,'time_sum'=>$question['stats']['time_sum']??0,
         ];
-        $this->insert('questions',['id','owner_id','page_id','block_id','body','presentations','correct','timed_answers','time_sum'],$rows);
+        $this->insert('questions',['id','owner_id','page_id','block_id','body','canonical_id','presentations','correct','timed_answers','time_sum'],$rows);
     }
 
     public function start(array $item,int $teacherId,array $bank,?AdaptiveQcm $reference=null,?float $now=null): array
@@ -45,14 +46,14 @@ final class AdaptiveQcmPreview
         $version=null;
         if($reference&&$item['is_evaluation']){
             $duration=max(1,(int)$item['estimated_minutes'])*60;$revision=$reference->referenceRevision((int)$item['id']);
-            if($revision)$this->insert('evaluation_revisions',['item_id','revision','activity_revision'],[['item_id'=>$item['id'],'revision'=>$revision,'activity_revision'=>(int)($item['quiz_revision']??0)]]);
-            $fingerprints=[AdaptiveQcm::fingerprint($pool,$level,$duration,$revision)];
-            if(!$revision)$fingerprints[]=hash('sha256',json_encode([array_column($pool,'id'),$level,$duration],JSON_THROW_ON_ERROR));
-            foreach($fingerprints as $fingerprint){
-                $frozen=$reference->one('SELECT * FROM evaluation_pools WHERE item_id=? AND fingerprint=?',[$item['id'],$fingerprint]);
+            $referenceRevision=$reference->one('SELECT * FROM evaluation_revisions WHERE item_id=?',[$item['id']]);
+            if($referenceRevision)$this->insert('evaluation_revisions',['item_id','revision','activity_revision','fingerprint'],[$referenceRevision]);
+            foreach($revision?[false]:[false,true] as $legacy){
+                $frozen=$reference->evaluationPool($pool,(int)$item['id'],$level,$duration,$revision,$legacy);
                 if($frozen){
+                    $this->questions(json_decode($frozen['pool'],true,512,JSON_THROW_ON_ERROR));
                     $this->insert('evaluation_pools',['item_id','fingerprint','pool'],[$frozen]);
-                    if($fingerprint!==$fingerprints[0])$version=(int)($reference->one('SELECT scoring_version FROM runs WHERE item_id=? AND pool_id=? ORDER BY started_at LIMIT 1',[$item['id'],$frozen['pool_id']])['scoring_version']??2);
+                    if($legacy)$version=(int)($reference->one('SELECT scoring_version FROM runs WHERE item_id=? AND pool_id=? ORDER BY started_at LIMIT 1',[$item['id'],$frozen['pool_id']])['scoring_version']??2);
                 }
             }
         }

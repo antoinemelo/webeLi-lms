@@ -105,7 +105,8 @@ La référence de temps est figée pour l’évaluation. Une réponse presque in
 
 Les questions sont identifiées et versionnées en base. Le Markdown est l’interface de rédaction, pas le journal des réponses.
 
-- Modifier l’énoncé, une proposition, sa correction ou le temps maximal crée une nouvelle version statistique. Les compteurs de la nouvelle version repartent à zéro ; sa difficulté repart de l’estimation du niveau initial enseignant. Les résultats antérieurs ne sont pas recalculés.
+- Modifier l’énoncé, une proposition ou sa correction crée une nouvelle version statistique. Les compteurs de la nouvelle version repartent à zéro ; sa difficulté repart de l’estimation du niveau initial enseignant. Les résultats antérieurs ne sont pas recalculés.
+- Modifier le **niveau de la question (premier `[]`)** ou le **temps maximal (deuxième `[]`)** conserve son identité, ses compteurs, ses observations et son temps moyen mesuré. Les nouvelles tentatives utilisent les valeurs corrigées, même avec une référence d’évaluation déjà figée ; les tentatives en cours gardent leurs réglages et délais d’origine. Le barème d’une évaluation engagée et les notes passées restent inchangés. Hors de cette référence figée, le niveau corrigé reste le repère initial utilisé dans l’estimation de difficulté, sans effacer les observations.
 - Ajouter, modifier ou retirer l’explication `$` conserve l’identité, les observations, la difficulté et le barème. Les nouvelles tentatives reçoivent le texte à jour, même lorsque leur barème d’évaluation est figé ; une tentative en cours conserve sa copie.
 - Modifier les compteurs descriptifs, le classement, le niveau initial ou l’ordre des propositions ne supprime pas les observations.
 - Les espaces et retours à la ligne sont normalisés ; une simple ponctuation modifiée reste, par prudence, une modification de l’énoncé.
@@ -117,11 +118,11 @@ Les QCM tiers acceptent uniquement les liens de partage de cette installation av
 
 ## Références d’évaluation
 
-Les questions, leurs taux estimés et leurs repères de temps sont figés au début d’une évaluation. Les apprenants suivants utilisent cette référence commune. Les nouvelles observations continuent de s’accumuler, mais ne changent pas rétroactivement le test.
+Les questions, leurs taux estimés et leur temps moyen de référence sont figés au début d’une évaluation. Les apprenants suivants utilisent ce même barème. Les nouvelles observations continuent de s’accumuler, mais ne changent pas rétroactivement le test. Les corrections manuelles du niveau de question, du temps maximal et de l’explication s’appliquent aux nouveaux départs sans modifier ce barème.
 
 **Actualiser pour les prochains participants** prépare une nouvelle référence à partir des observations actuelles. Cette commande est réservée à un enseignant autorisé sur le parcours et le contenu, avec protection CSRF, et refuse toute actualisation pendant une tentative non terminée dont le délai est encore ouvert. Elle ne donne pas de nouvel essai aux apprenants déjà évalués.
 
-Une modification des questions ou réglages qui changerait une référence déjà engagée nécessite son actualisation explicite avant de nouveaux départs. Les tentatives en cours conservent leur copie des questions et de la correction. Réorganiser simplement les mêmes questions n’altère pas la référence du nouveau modèle.
+Une modification du contenu évalué, du niveau de départ du test ou de sa durée totale nécessite l’actualisation explicite d’une référence déjà engagée avant de nouveaux départs. Modifier seulement le niveau d’une question, son temps maximal ou son explication ne nécessite pas cette actualisation. Les tentatives en cours conservent leur copie des questions et de la correction. Réorganiser simplement les mêmes questions n’altère pas la référence du nouveau modèle.
 
 Les anciennes évaluations gardent leur ancien barème, y compris pour les nouveaux participants tant que leur référence n’est pas actualisée. Les tentatives et notes existantes ne sont jamais recalculées par cette actualisation.
 
@@ -173,6 +174,8 @@ La maintenance habituelle et la purge du superadmin suppriment les tentatives do
 
 Depuis le schéma 7, les réponses, choix et temps individuels restent en base **uniquement pendant la tentative** pour permettre sa reprise et calculer le score. Dans la même transaction que la fin, le moteur conserve la note, les compteurs du résultat et les indications de barème, puis supprime les réponses et la trajectoire détaillée. La migration efface aussi ces détails pour les tentatives déjà terminées, sans recalculer leurs notes. Les rapports utilisent les totaux sauvegardés, sans relire de réponses individuelles.
 
+Le schéma 8 retire le temps maximal de l’identité statistique. La mise à niveau automatique sauvegarde d’abord `adaptive.sqlite`, puis recalcule seulement les clés de rapprochement : les identifiants historiques, compteurs, reçus de calibration, notes et tentatives restent intacts. Les versions anciennes d’un même énoncé et des mêmes choix, dans le même bloc source, qui diffèrent seulement par leur délai sont désormais lues ensemble. Les agrégats historiques sont conservés tels quels : les éventuelles contributions répétées avant cette mise à niveau ne peuvent pas être retranchées sans les anciens détails individuels. Pour les nouvelles réponses, un reçu sur l’une quelconque de ces versions empêche une seconde calibration du même apprenant. Une modification future du délai ne crée plus de ligne de question supplémentaire.
+
 La calibration conserve des **totaux par version de question** (observations, réussites, poids et sommes des temps). Une empreinte SHA-256 binaire de la paire question/apprenant empêche les contributions répétées, sans enregistrer la paire en clair ni son résultat ou son temps. Cette empreinte est un mécanisme de déduplication, pas une garantie d’anonymisation contre des recoupements. Les 1 446 anciennes observations du snapshot du 26 novembre sont agrégées : les difficultés obtenues restent identiques.
 
 Le corrigé est envoyé seulement dans la réponse HTTP qui termine la tentative et reste dans la page ouverte. Aucun corrigé n’est enregistré en session, `localStorage` ou `sessionStorage`. Quitter, recharger ou revenir par l’historique conserve le résultat sans restituer le corrigé. Si cette dernière réponse réseau est perdue, réessayer restitue le score ; le détail déjà effacé ne peut pas être récupéré. Même principe pour l’aperçu enseignant. Les sauvegardes antérieures à cette migration, y compris la sauvegarde de sécurité créée avant celle-ci, peuvent encore contenir l’ancien historique jusqu’à leur nettoyage habituel par le superadmin.
@@ -194,6 +197,7 @@ php dev/tests/adaptive_qcm_retention.php       # corrigé temporaire, purge atom
 php dev/tests/adaptive_qcm_concurrency.php
 node dev/tests/adaptive_qcm_browser.mjs
 php dev/tests/qcm_explanations.php            # explications, confidentialité, identités et statistiques
+php dev/tests/adaptive_qcm_metadata.php        # niveau/durée, migration, références et statistiques conservées
 php dev/tests/qcm_modes.php
 ```
 

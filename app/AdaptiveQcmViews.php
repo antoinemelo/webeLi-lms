@@ -13,7 +13,7 @@ function adaptive_qcm_author_source(PDO $core,array $block): string
 {
     $source=str_replace(["\r\n","\r"],"\n",(string)$block['body']);$store=AdaptiveQcm::store($core,false);
     if(!$store||empty($block['page_id'])||empty($block['id']))return $source;
-    $q=$store->db->prepare('SELECT canonical_id,presentations,correct,timed_answers,time_sum FROM questions WHERE page_id=? AND block_id=? ORDER BY presentations DESC,id');
+    $q=$store->db->prepare('SELECT canonical_id,SUM(presentations) presentations,SUM(correct) correct,SUM(timed_answers) timed_answers,SUM(time_sum) time_sum FROM questions WHERE page_id=? AND block_id=? GROUP BY canonical_id');
     $q->execute([$block['page_id'],$block['id']]);$stats=[];foreach($q as $row)$stats[$row['canonical_id']]??=$row;
     return preg_replace_callback('/(^[\t ]*:::\s*qcm_(?:adap|adaptatif)(?:\[[^\]\r\n]+\]\[[^\]\r\n]+\])?[\t ]*\R)(.*?)(\R[\t ]*:::[\t ]*(?=\R|$))/msu',static function($match)use($block,$stats){
         $section=Qcm::sections($match[0])[0]??[];
@@ -92,7 +92,7 @@ function render_adaptive_block_statistics(PDO $core,array $block): void
             'rate'=>AdaptiveQcm::INITIAL_RATES[$question['level']],'observed_rate'=>null,
         ],$questions);
         ?><details class="adaptive-block-statistics" open><summary><?=e(t('Niveaux et statistiques des questions'))?></summary>
-        <p><?=e(t('Les évaluations et les exercices contrôlés actualisent la difficulté estimée. Le niveau initial reste votre repère. Une modification du texte, des réponses ou du temps maximal démarre une nouvelle calibration.'))?></p>
+        <p><?=e(t('Les évaluations et les exercices contrôlés actualisent la difficulté estimée. Modifier le niveau, le temps maximal ou l’explication conserve les statistiques. Modifier l’énoncé, un choix ou sa correction démarre une nouvelle calibration.'))?></p>
         <?php render_adaptive_question_statistics($questions); ?></details><?php
     }catch(InvalidArgumentException){ /* The author is still editing an incomplete bank. */ }
 }

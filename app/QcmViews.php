@@ -108,6 +108,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
           <li><?=e(t('Nombre de réponses justes en évaluation.'))?></li>
         </ol>
         <p><?=e(t('Pour une nouvelle question, terminez par [-][0][0]. Le système actualise ces trois valeurs ; les saisir ne remplace pas les statistiques. Les cinq champs sont nécessaires.'))?></p>
+        <p><?=e(t('Modifier le niveau (premier champ), le temps maximal (deuxième champ) ou l’explication conserve les compteurs et les observations. Les nouveaux départs utilisent ces réglages ; une tentative en cours conserve sa copie et le barème d’une évaluation déjà engagée reste inchangé.'))?></p>
         <p><?=e(t('Après :::qcm_adap, indiquez [Domaine][Thématique]. Le marqueur :::qcm_adaptatif est également accepté.'))?></p>
         <h3 class="h5 mt-4"><?=e(t('Durée, mode et résultat'))?></h3>
         <p><?=e(t('La durée estimée du contenu fixe le temps total. Chaque question a son délai maximal. Un délai individuel complet dépassé compte comme non réussi. Aucune nouvelle question n’est lancée si son temps maximal n’est plus disponible.'))?></p>

@@ -5,12 +5,12 @@ declare(strict_types=1);
 function questionnaire_result_origins(PDO $core,int $pageId): array
 {
     $q=$core->prepare('SELECT pi.id,pi.position,c.title FROM pathway_items pi JOIN courses c ON c.id=pi.course_id WHERE pi.page_id=?');$q->execute([$pageId]);$origins=[];
-    foreach($q as $row)$origins['item:'.$row['id']]=$row['title'].' · '.t('Étape :number',['number'=>$row['position']]);
+    foreach($q as $row)$origins['item:'.$row['id']]=$row['title'].' · E-'.(int)$row['position'];
     $origins['external:'.$pageId]=t('Lien externe');return $origins;
 }
 function questionnaire_result_origin(array $row,array $origins): string
 {
-    return $origins[$row['scope']]??($row['item_id']===null?t('Lien externe'):t('Étape :number',['number'=>$row['item_id']]));
+    return $origins[$row['scope']]??($row['item_id']===null?t('Lien externe'):t('Étape indisponible'));
 }
 
 /** Emit exactly one CSV record per question, regardless of embedded separators/newlines. */
@@ -40,7 +40,8 @@ function questionnaire_summary_groups(iterable $rows,array $origins): array
             $key=$row['block_id'].':'.$row['form_index'].':'.$i.':'.hash('sha256',json_encode($question,JSON_THROW_ON_ERROR));
             if(!isset($groups[$key]))$groups[$key]=['block'=>(int)$row['block_id'],'form_index'=>(int)$row['form_index'],'position'=>$i,'title'=>$definition['title'],'question'=>$question,'versions'=>[],'responses'=>[]];
             $groups[$key]['versions'][substr($row['fingerprint'],0,12)]=true;
-            $groups[$key]['responses'][]=['id'=>$row['id'],'person'=>trim((string)$row['respondent_name'])?:($row['submission_ip']?:t('Anonyme')),'date'=>$row['submitted_at'],'origin'=>questionnaire_result_origin($row,$origins),'value'=>QuestionnaireForms::answerText($question,$answers[$i]??'')];
+            $ip=trim((string)($row['submission_ip']??''));
+            $groups[$key]['responses'][]=['id'=>$row['id'],'person'=>trim((string)$row['respondent_name'])?:($ip?:t('Anonyme')),'ip'=>$ip,'date'=>$row['submitted_at'],'origin'=>questionnaire_result_origin($row,$origins),'value'=>QuestionnaireForms::answerText($question,$answers[$i]??'')];
         }
     }
     $groups=array_values($groups);
@@ -62,7 +63,32 @@ function questionnaire_distribution(array $group): array
     }
     $buckets=array_values($buckets);
     if(!$scale)usort($buckets,static fn($a,$b)=>($b['count']<=>$a['count'])?:((float)$a['value']<=>(float)$b['value'])?:strcmp($a['value'],$b['value']));
-    return ['buckets'=>$buckets,'answered'=>count($group['responses'])-$missing,'missing'=>$missing];
+    $answered=count($group['responses'])-$missing;$mean=null;$median=null;
+    if($answered){
+        // Compute from frequencies, not distinct values; blanks and unselected scale options do not count.
+        $ordered=array_values(array_filter($buckets,static fn($b)=>$b['count']>0));
+        usort($ordered,static fn($a,$b)=>(float)$a['value']<=>(float)$b['value']);
+        $scale=max(array_map(static fn($b)=>abs((float)$b['value']),$ordered));
+        $sum=0.0;$cumulative=0;$lower=null;$upper=null;
+        $lowIndex=intdiv($answered-1,2);$highIndex=intdiv($answered,2);
+        foreach($ordered as $bucket){
+            $value=(float)$bucket['value'];
+            // Normalization keeps the mean finite even for large, otherwise valid numeric inputs.
+            if($scale>0)$sum+=($value/$scale)*$bucket['count'];
+            $cumulative+=$bucket['count'];
+            if($lower===null&&$cumulative>$lowIndex)$lower=$value;
+            if($upper===null&&$cumulative>$highIndex)$upper=$value;
+        }
+        $mean=$scale>0?max(-1.0,min(1.0,$sum/$answered))*$scale:0.0;
+        $median=$lower/2+$upper/2;
+    }
+    return ['buckets'=>$buckets,'answered'=>$answered,'missing'=>$missing,'mean'=>$mean,'median'=>$median];
+}
+function questionnaire_statistic_text(float $value): string
+{
+    if($value!==0.0&&(abs($value)<0.005||abs($value)>=1e12))return str_replace('.',',',sprintf('%.3g',$value));
+    $rounded=round($value,2);if($rounded==0.0)return '0';
+    return rtrim(rtrim(number_format($rounded,2,',',''),'0'),',');
 }
 function questionnaire_chart_palette(): array
 {
@@ -149,7 +175,9 @@ function questionnaire_summary_pdf_html(array $context,array $groups,int $count)
         if($group['variants']>1)$body.='<p class="muted">'.e(t('Version de la question')).' '.$group['variant'].' / '.$group['variants'].'</p>';
         if($question['kind']==='nombre'||!empty($question['numeric_choices'])){
             $distribution=questionnaire_distribution($group);$answered=$distribution['answered'];$buckets=$distribution['buckets'];
-            $body.='<p>'.e(t(':answered réponses renseignées · :missing sans réponse',['answered'=>$answered,'missing'=>$distribution['missing']])).'</p>';
+            $summary=t(':answered réponses renseignées · :missing sans réponse',['answered'=>$answered,'missing'=>$distribution['missing']]);
+            if($answered)$summary.=' · '.t('Moyenne arithmétique :value',['value'=>questionnaire_statistic_text($distribution['mean'])]).' · '.t('Médiane :value',['value'=>questionnaire_statistic_text($distribution['median'])]);
+            $body.='<p>'.e($summary).'</p>';
             if(!$answered){$body.='<p>'.e(t('Aucune valeur renseignée.')).'</p>';continue;}
             if(!empty($question['numeric_choices'])){
                 $body.='<table style="border:0"><tr><td style="border:0;width:49%;vertical-align:middle"><img src="'.questionnaire_chart_png($buckets,'ring',$answered).'" style="width:80mm;height:80mm" /></td><td style="border:0;width:51%;vertical-align:middle">'.questionnaire_frequency_table($buckets,$answered,true).'</td></tr></table>';
@@ -166,7 +194,10 @@ function questionnaire_summary_pdf_html(array $context,array $groups,int $count)
             foreach($group['responses'] as $response){
                 $date=new DateTimeImmutable($response['date'],new DateTimeZone('UTC'));
                 foreach(questionnaire_pdf_answer_chunks($response['value']) as $part=>$text){
-                    $body.='<tr><td>'.questionnaire_pdf_text($response['person']).'<br><small>#'.(int)$response['id'].($part?' · '.e(t('Suite')):'').'</small></td><td>'.questionnaire_pdf_text($response['origin']).'<br><small>'.e($date->setTimezone(new DateTimeZone('Europe/Zurich'))->format('d.m.Y H:i')).'</small></td><td>'.($text===''?'—':questionnaire_pdf_text($text)).'</td></tr>';
+                    $person=questionnaire_pdf_text($response['person']);
+                    if(($response['ip']??'')!==''&&$response['ip']!==$response['person'])$person.='<br><small>'.questionnaire_pdf_text($response['ip']).'</small>';
+                    if($part)$person.='<br><small>'.e(t('Suite')).'</small>';
+                    $body.='<tr><td>'.$person.'</td><td>'.questionnaire_pdf_text($response['origin']).'<br><small>'.e($date->setTimezone(new DateTimeZone('Europe/Zurich'))->format('d.m.Y H:i')).'</small></td><td>'.($text===''?'—':questionnaire_pdf_text($text)).'</td></tr>';
                     if(strlen($body)>12_000_000)throw new LengthException('Réponses trop volumineuses pour un PDF. Utilisez le CSV.');
                 }
             }

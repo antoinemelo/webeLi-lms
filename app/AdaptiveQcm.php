@@ -8,7 +8,7 @@ final class AdaptiveQcm
 {
     public const INITIAL_RATES=[80.0,60.0,40.0,20.0];
     public const SCORING_VERSION=3;
-    public const SCHEMA_VERSION=7;
+    public const SCHEMA_VERSION=8;
     private bool $writing=false;
     private array $poolCache=[];
     public function __construct(public readonly PDO $db,bool $readOnly=false)
@@ -119,6 +119,16 @@ final class AdaptiveQcm
                     $this->summarize($run,$this->runAnswers($id));
                 }
                 $db->exec('PRAGMA user_version=7');
+            }
+            if($version<8){
+                // Keep historical IDs, receipts, counters and attempt snapshots intact. Only the
+                // lookup identity changes: time limits no longer split the same assessed content.
+                $update=$db->prepare('UPDATE questions SET canonical_id=? WHERE id=?');
+                foreach($db->query('SELECT id,page_id,block_id,body FROM questions ORDER BY id') as $row){
+                    $question=json_decode($row['body'],true,512,JSON_THROW_ON_ERROR);
+                    $update->execute([self::canonicalId($question,(int)$row['page_id'],(int)$row['block_id']),$row['id']]);
+                }
+                $db->exec('PRAGMA user_version=8');
             }
             $db->exec('COMMIT');
         }catch(Throwable $error){$db->exec('ROLLBACK');throw $error;}
@@ -267,15 +277,16 @@ final class AdaptiveQcm
         $clean=static fn(string $text):string=>preg_replace('/\s+/u',' ',trim($text))??trim($text);
         $answers=array_map(static fn($answer)=>[$answer['kind'],$clean($answer['text'])],$question['answers']);
         sort($answers);
-        // Explanation, classification, teacher level, counters and option order are not assessed content.
-        return hash('sha256',json_encode([$pageId,$blockId,$clean($question['title']),(int)$question['seconds'],$answers],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
+        // Time limit, explanation, classification, teacher level, counters and option order are not assessed content.
+        return hash('sha256',json_encode([$pageId,$blockId,$clean($question['title']),$answers],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR));
     }
 
     public function resolveVersions(array $questions): array
     {
         $known=[];
         foreach(array_chunk(array_column($questions,'canonical_id'),400) as $ids){
-            $q=$this->db->prepare('SELECT id,canonical_id FROM questions WHERE canonical_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY presentations DESC,id');
+            // A stable representative even when older attempts still update another duration variant.
+            $q=$this->db->prepare('SELECT id,canonical_id FROM questions WHERE canonical_id IN ('.implode(',',array_fill(0,count($ids),'?')).') ORDER BY id');
             $q->execute($ids);foreach($q as $row)$known[$row['canonical_id']]??=$row['id'];
         }
         foreach($questions as &$question)$question['id']=$known[$question['canonical_id']]??$question['id'];unset($question);
@@ -321,7 +332,9 @@ final class AdaptiveQcm
     {
         $stats=[];
         foreach(array_chunk(array_column($questions,'id'),400) as $ids){
-            $get=$this->db->prepare('SELECT id,presentations,correct,timed_answers,time_sum FROM questions WHERE id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+            $get=$this->db->prepare('SELECT requested.id,SUM(q.presentations) presentations,SUM(q.correct) correct,SUM(q.timed_answers) timed_answers,SUM(q.time_sum) time_sum
+                FROM questions requested JOIN questions q ON q.canonical_id=requested.canonical_id OR q.id=requested.id
+                WHERE requested.id IN ('.implode(',',array_fill(0,count($ids),'?')).') GROUP BY requested.id');
             $get->execute($ids);foreach($get->fetchAll() as $row)$stats[$row['id']]=$row;
         }
         foreach($questions as &$question){
@@ -331,7 +344,10 @@ final class AdaptiveQcm
         if($legacy)return $questions;
         $samples=[];
         foreach(array_chunk(array_column($questions,'id'),400) as $ids){
-            $q=$this->db->prepare('SELECT question_id,n,correct,weight,weighted_correct,timed,CASE WHEN timed>0 THEN time_sum/timed END mean FROM calibration_totals WHERE question_id IN ('.implode(',',array_fill(0,count($ids),'?')).')');
+            $q=$this->db->prepare('SELECT requested.id question_id,SUM(c.n) n,SUM(c.correct) correct,SUM(c.weight) weight,SUM(c.weighted_correct) weighted_correct,SUM(c.timed) timed,
+                CASE WHEN SUM(c.timed)>0 THEN SUM(c.time_sum)/SUM(c.timed) END mean
+                FROM questions requested JOIN questions q ON q.canonical_id=requested.canonical_id OR q.id=requested.id JOIN calibration_totals c ON c.question_id=q.id
+                WHERE requested.id IN ('.implode(',',array_fill(0,count($ids),'?')).') GROUP BY requested.id');
             $q->execute($ids);foreach($q as $row)$samples[$row['question_id']]=$row;
         }
         foreach($questions as &$question){
@@ -351,6 +367,31 @@ final class AdaptiveQcm
     {
         $ids=array_column($pool,'id');sort($ids);
         return hash('sha256',json_encode([self::SCORING_VERSION,$ids,$level,$duration,$revision],JSON_THROW_ON_ERROR));
+    }
+
+    /** Find a frozen reference, including historical IDs split solely by a time-limit edit. */
+    public function evaluationPool(array $pool,int $itemId,int $level,int $duration,int $revision,bool $legacy=false): ?array
+    {
+        $fingerprint=static fn(array $questions):string=>$legacy
+            ?hash('sha256',json_encode([array_column($questions,'id'),$level,$duration],JSON_THROW_ON_ERROR))
+            :self::fingerprint($questions,$level,$duration,$revision);
+        $exact=$this->one('SELECT * FROM evaluation_pools WHERE item_id=? AND fingerprint=?',[$itemId,$fingerprint($pool)]);
+        if($exact)return $exact;
+        // Only the currently active modern reference may be reused; an explicit refresh still wins.
+        $query=$this->db->prepare($legacy
+            ?'SELECT p.* FROM evaluation_pools p WHERE p.item_id=? AND NOT EXISTS(SELECT 1 FROM evaluation_revisions r WHERE r.item_id=p.item_id AND r.fingerprint=p.fingerprint) ORDER BY fingerprint'
+            :'SELECT p.* FROM evaluation_pools p JOIN evaluation_revisions r ON r.item_id=p.item_id AND r.fingerprint=p.fingerprint WHERE p.item_id=?');
+        $query->execute([$itemId]);
+        $identities=static function(array $questions):array{
+            $ids=array_map(static fn($q)=>self::canonicalId($q,(int)$q['page_id'],(int)$q['block_id']),$questions);sort($ids);return $ids;
+        };
+        $current=null;
+        foreach($query as $row){
+            $row=$this->hydrate($row);$reference=json_decode($row['pool'],true,512,JSON_THROW_ON_ERROR);
+            // Validate both the actual content and all original settings before accepting aliases.
+            if($fingerprint($reference)===$row['fingerprint']&&$identities($reference)===($current??=$identities($pool)))return $row;
+        }
+        return null;
     }
 
     public function refreshReference(int $itemId,?PDO $core=null): void
@@ -393,14 +434,16 @@ final class AdaptiveQcm
             }
             $revision=$this->referenceRevision((int)$item['id']);
             $oldFingerprint=hash('sha256',json_encode([array_column($pool,'id'),$level,$duration],JSON_THROW_ON_ERROR));
-            $legacy=(!$revision&&$item['is_evaluation'])?$this->one('SELECT pool_id FROM evaluation_pools WHERE item_id=? AND fingerprint=?',[$item['id'],$oldFingerprint]):null;
+            $legacy=(!$revision&&$item['is_evaluation'])?$this->evaluationPool($pool,(int)$item['id'],$level,$duration,$revision,true):null;
+            if($legacy)$oldFingerprint=$legacy['fingerprint'];
             if($version===null&&$legacy){
                 $previous=$this->one('SELECT scoring_version FROM runs WHERE item_id=? AND pool_id=? ORDER BY started_at LIMIT 1',[$item['id'],$legacy['pool_id']]);
                 $version=(int)($previous['scoring_version']??2);
             }
             $version??=self::SCORING_VERSION;
             $fingerprint=$version<3?$oldFingerprint:self::fingerprint($pool,$level,$duration,$revision);
-            $frozen=$item['is_evaluation']?$this->one('SELECT pool_id FROM evaluation_pools WHERE item_id=? AND fingerprint=?',[$item['id'],$fingerprint]):null;
+            $frozen=$item['is_evaluation']?$this->evaluationPool($pool,(int)$item['id'],$level,$duration,$revision,$version<3):null;
+            if($frozen)$fingerprint=$frozen['fingerprint'];
             if($item['is_evaluation']&&$version>=3){
                 $reference=$this->one('SELECT fingerprint FROM evaluation_revisions WHERE item_id=?',[$item['id']]);
                 if((!empty($reference['fingerprint'])&&$reference['fingerprint']!==$fingerprint)
@@ -409,10 +452,15 @@ final class AdaptiveQcm
                 $this->db->prepare('INSERT INTO evaluation_revisions(item_id,revision,fingerprint,activity_revision) VALUES(?,?,?,?) ON CONFLICT(item_id) DO UPDATE SET fingerprint=excluded.fingerprint')->execute([$item['id'],$revision,$fingerprint,$activityRevision]);
             }
             if($frozen){
-                // Refresh explanations for new attempts without changing any frozen scoring parameter.
-                $current=array_column($pool,null,'id');$reference=json_decode($frozen['pool'],true,512,JSON_THROW_ON_ERROR);
+                // Refresh editable metadata for new attempts. Rates, historical IDs and old attempts stay frozen.
+                $current=[];foreach($pool as $question)$current[self::canonicalId($question,(int)$question['page_id'],(int)$question['block_id'])]=$question;
+                $reference=json_decode($frozen['pool'],true,512,JSON_THROW_ON_ERROR);
                 foreach($reference as &$question){
-                    if(isset($current[$question['id']]['explanation']))$question['explanation']=$current[$question['id']]['explanation'];
+                    $metadata=$current[self::canonicalId($question,(int)$question['page_id'],(int)$question['block_id'])]??null;
+                    if($metadata===null)continue;
+                    $question['seconds']=$metadata['seconds'];
+                    $question['level']=$metadata['level'];
+                    if(isset($metadata['explanation']))$question['explanation']=$metadata['explanation'];
                     else unset($question['explanation']);
                 }unset($question);
                 $poolJson=json_encode($reference,JSON_THROW_ON_ERROR);$poolId=$this->storePool($poolJson);
@@ -471,6 +519,15 @@ final class AdaptiveQcm
     }
     private function calibrate(string $questionId,int $studentId,bool $correct,?float $elapsed,float $weight): void
     {
+        // Receipts cannot be rehashed (no learner IDs are retained). Check historical duration
+        // aliases too, so a time edit cannot give the same learner another calibration contribution.
+        $aliases=$this->db->prepare('SELECT id FROM questions WHERE canonical_id=(SELECT canonical_id FROM questions WHERE id=?) OR id=?');
+        $aliases->execute([$questionId,$questionId]);
+        $seen=$this->db->prepare('SELECT 1 FROM calibration_receipts WHERE receipt=?');
+        foreach($aliases as $alias){
+            $seen->bindValue(1,self::calibrationReceipt($alias['id'],$studentId),PDO::PARAM_LOB);$seen->execute();
+            if($seen->fetchColumn())return;
+        }
         $receipt=$this->db->prepare('INSERT OR IGNORE INTO calibration_receipts(receipt) VALUES(?)');
         $receipt->bindValue(1,self::calibrationReceipt($questionId,$studentId),PDO::PARAM_LOB);$receipt->execute();
         if(!$receipt->rowCount())return;
