@@ -157,7 +157,7 @@ function library_share_http(): never
                 else echo ContentBlock::kind($block)==='media'?ContentBlock::renderMedia($block):Embed::render($block['body'],$block['caption'],$block['embed_height']??null);
                 echo '</section>';
             }
-            if($adaptiveRendered)echo '<script src="assets/qcm-adaptive.js?v=12"></script>';
+            if($adaptiveRendered)echo '<script src="assets/qcm-adaptive.js?v=13"></script>';
         }else{
             if($user&&$user['role']==='teacher'){
                 $courses=all('SELECT c.id,c.title FROM courses c WHERE c.archived=0 AND (c.teacher_id=? OR EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?)) ORDER BY c.title',[$user['id'],$user['id']]);

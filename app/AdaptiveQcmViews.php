@@ -37,6 +37,7 @@ function render_adaptive_qcm(array $item,array $blocks,bool $preview=false,?stri
     if(!AdaptiveQcm::enabled()){echo '<p class="alert alert-secondary">'.e(t('Le module QCM adaptatif est désactivé.')).'</p>';return;}
     $labels=[];
     foreach(['start'=>'Commencer','resume'=>'Reprendre','retry'=>'Nouvel entraînement','send'=>'Valider ma réponse','pending'=>'Chargement…','error'=>'Connexion interrompue. Réessayez ; le temps continue de s’écouler.',
+        'unreachable'=>'Impossible de joindre le quiz. Vérifiez votre connexion, puis réessayez.',
         'reload'=>'Réessayer','correct'=>'Réponse juste','incorrect'=>'Réponse incorrecte','timeout'=>'Temps écoulé pour cette question','done'=>'Activité terminée','time'=>'Le temps total est écoulé.',
         'empty'=>'Toutes les questions disponibles ont été présentées.','hardest'=>'La question la plus difficile a été réussie : 10/10.',
         'easiest'=>'La question la plus facile n’a pas été réussie et aucune question aussi facile ne reste disponible.',
@@ -57,7 +58,7 @@ function render_adaptive_qcm(array $item,array $blocks,bool $preview=false,?stri
         'controlled'=>'Exercice terminé, aucune note conservée.',
         'basis'=>'Questions prises en compte',
         'provisional'=>'Les questions disposent encore de peu d’historique. Le résultat reste une estimation.'] as $key=>$label)$labels[$key]=t($label);
-    ?><section class="adaptive-qcm" data-adaptive-qcm data-item="<?=(int)$item['id']?>" data-preview="<?=$preview?'1':'0'?>" <?php if($externalShare!==null): ?>data-endpoint="?view=adaptive-qcm-external" data-share="<?=e($externalShare)?>"<?php endif; ?> data-labels="<?=e(json_encode($labels,JSON_UNESCAPED_UNICODE))?>">
+    ?><section class="adaptive-qcm" data-adaptive-qcm data-item="<?=(int)$item['id']?>" data-preview="<?=$preview?'1':'0'?>" data-endpoint="?view=<?=$externalShare!==null?'qcm-adaptive-external':'qcm-adaptive'?>" <?php if($externalShare!==null): ?>data-share="<?=e($externalShare)?>"<?php endif; ?> data-labels="<?=e(json_encode($labels,JSON_UNESCAPED_UNICODE))?>">
       <h2><?=e(t('QCM adaptatif'))?></h2>
       <p><?=e(t($externalShare!==null?'Entraînement anonyme : statistiques des questions inchangées, aucune note enregistrée.':(!empty($item['is_controlled_exercise'])?'Exercice contrôlé : statistiques actualisées, note indicative non enregistrée.':($preview?($item['is_evaluation']?'Mode évaluation':'Mode entraînement'):($item['is_evaluation']?'Évaluation : une tentative.':'Entraînement : nouvel essai après la fin.')))))?> · <?=(int)$item['estimated_minutes']?> min</p>
       <?php if($preview): ?><p><?=e(t('Test enseignant : vous pouvez recommencer librement. Vos essais ne modifient ni les résultats des apprenants ni les statistiques des questions.'))?></p><button type="button" class="button secondary" data-adaptive-restart hidden><?=e(t('Recommencer le test'))?></button><?php endif; ?>

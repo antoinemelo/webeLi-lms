@@ -127,7 +127,8 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
       if (Array.isArray(value)) value.forEach((entry) => data.append(`${key}[]`, entry)); else data.set(key, value);
     }
     try {
-      const response = await fetch(root.dataset.endpoint || '?view=adaptive-qcm', { method: 'POST', body: data, headers: { Accept: 'application/json' }, cache: 'no-store' });
+      const response = await fetch(root.dataset.endpoint || '?view=qcm-adaptive', { method: 'POST', body: data, headers: { Accept: 'application/json' }, cache: 'no-store' })
+        .catch(() => { throw new Error(state?.id && !state.finished ? labels.error : (labels.unreachable || labels.error)); });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || labels.error);
       if (generation !== viewGeneration) {

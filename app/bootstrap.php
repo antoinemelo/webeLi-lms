@@ -292,9 +292,10 @@ function render_level_picker(string $name, ?int $selected = null): string
 /** Polling and heartbeats must not compete for housekeeping write locks. */
 function request_is_background_poll(): bool
 {
-    if(($_GET['view']??'')==='adaptive-qcm-external')return true;
+    // Adaptive commands are POSTs: neither answers nor loading should send mail or run purges.
+    if(in_array($_GET['view']??'',['qcm-adaptive','qcm-adaptive-external','adaptive-qcm','adaptive-qcm-external'],true))return true;
     if(($_SERVER['REQUEST_METHOD']??'GET')==='GET')return in_array($_GET['view']??'',[
-        'adaptive-qcm','session-status','notification-status','discussion-data','qcm-class-state','guest-class-state','library-cards','library-index','course-enrollment-candidates',
+        'session-status','notification-status','discussion-data','qcm-class-state','guest-class-state','library-cards','library-index','course-enrollment-candidates',
     ],true);
     return in_array($_POST['action']??'',[
         'acquire_edit_lock','release_edit_lock','track_learning_activity',

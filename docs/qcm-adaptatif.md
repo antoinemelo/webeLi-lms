@@ -2,6 +2,12 @@
 
 Chaque activité utilise exclusivement les questions adaptatives de sa page et les blocs **QCM tiers** explicitement ajoutés. Aucun réservoir extérieur n’est parcouru automatiquement.
 
+## Chargement et connexion
+
+Les requêtes utilisent `?view=qcm-adaptive` dans le parcours et l’aperçu enseignant, et `?view=qcm-adaptive-external` pour un partage anonyme. Les anciennes adresses restent acceptées pour les clients déjà ouverts. Le changement évite un faux positif : la règle générique `/?view=ad` d’[EasyList](https://github.com/easylist/easylist/blob/master/easylist/easylist_general_block.txt) correspondait aussi à `?view=adaptive-qcm` et pouvait bloquer le chargement avec « Failed to fetch », même après « Réessayer ».
+
+En cas de véritable coupure réseau, le message est traduit et **Réessayer** renvoie la même commande. Une tentative déjà commencée est reprise ; son chronomètre n’est pas remis à zéro. Les commandes du quiz ne déclenchent pas les tâches de maintenance ni l’envoi de courriels en arrière-plan. Après une mise à jour, recharger la page du contenu pour utiliser la nouvelle adresse.
+
 ## Préparer et voir les questions
 
 Dans **Créer un questionnaire**, choisir **QCM adaptatif**, puis copier l’exemple dans un bloc Markdown. Prévoir au moins cinq questions distinctes et assez de temps pour les traiter.
