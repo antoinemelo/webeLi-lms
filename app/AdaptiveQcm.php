@@ -541,7 +541,7 @@ final class AdaptiveQcm
         $q=$this->db->prepare('SELECT * FROM answers WHERE run_id=? ORDER BY ordinal');$q->execute([$id]);return $q->fetchAll();
     }
     /** Keep only score metadata. Never persist a finished learner's question/answer history. */
-    private function summarize(array $run,array $answers): array
+    private function summarize(array $run,array $answers,bool $temporaryResult=false): array
     {
         $pool=json_decode($run['pool'],true,512,JSON_THROW_ON_ERROR);
         if((int)$run['scoring_version']>=3){
@@ -557,8 +557,15 @@ final class AdaptiveQcm
         $run['total_questions']=count($answers);
         $run['correct_questions']=count(array_filter($answers,static fn($a)=>$a['result']==='correct'));
         $run['history']='[]';
-        $this->db->prepare("UPDATE runs SET grading=?,total_questions=?,correct_questions=?,history='[]' WHERE id=?")
-            ->execute([$run['grading'],$run['total_questions'],$run['correct_questions'],$run['id']]);
+        if($temporaryResult){
+            $run['_result']=['score'=>$run['score'],'grading'=>$grading,'correct_questions'=>$run['correct_questions'],
+                'total_questions'=>count(array_filter($answers,static fn($a)=>in_array($a['result'],['correct','incorrect','timeout'],true)))];
+            // Keep only completion metadata. Neither the mark, the ratio nor a derived ability
+            // survives in the persistent training/controlled run after the response is delivered.
+            $run['score']=null;$run['cursor']=50.0;$run['grading']='{}';$run['total_questions']=0;$run['correct_questions']=0;
+        }
+        $this->db->prepare("UPDATE runs SET score=?,cursor=?,grading=?,total_questions=?,correct_questions=?,history='[]' WHERE id=?")
+            ->execute([$run['score'],$run['cursor'],$run['grading'],$run['total_questions'],$run['correct_questions'],$run['id']]);
         $this->db->prepare('DELETE FROM answers WHERE run_id=?')->execute([$run['id']]);
         return $run;
     }
@@ -566,7 +573,7 @@ final class AdaptiveQcm
     public function compactLegacyPreview(array $run): array
     {
         if($run['finished_at']===null)throw new InvalidArgumentException('Cette activité est encore en cours.');
-        return $this->transaction(fn()=>$this->summarize($run,$this->runAnswers($run['id'])));
+        return $this->transaction(fn()=>$this->summarize($run,$this->runAnswers($run['id']),!$run['evaluation']));
     }
     private function finish(array $run,float $now,string $reason): array
     {
@@ -580,8 +587,9 @@ final class AdaptiveQcm
             $score=self::finalScore(json_decode($run['history'],true,512,JSON_THROW_ON_ERROR),!$relative);
             if($score!==null&&(int)$run['scoring_version']>=2)$score=$reason==='hardest'?100.0:self::scaledScore($score,$range);
         }
-        $this->db->prepare('UPDATE runs SET finished_at=?,reason=?,score=? WHERE id=? AND finished_at IS NULL')->execute([$now,$reason,$run['controlled']?null:$score,$run['id']]);
-        $run=$this->summarize($this->one('SELECT * FROM runs WHERE id=?',[$run['id']]),$answers);
+        $this->db->prepare('UPDATE runs SET finished_at=?,reason=?,score=? WHERE id=? AND finished_at IS NULL')->execute([$now,$reason,$run['evaluation']?$score:null,$run['id']]);
+        $run=$this->summarize($this->one('SELECT * FROM runs WHERE id=?',[$run['id']]),$answers,!$run['evaluation']);
+        if(!$run['evaluation'])$run['_result']['score']=$score;
         // This value lives only in the completing HTTP response, never in SQLite or a PHP session.
         $run['_review']=[];$byId=array_column($pool,null,'id');
         foreach($answers as $answer){
@@ -699,10 +707,16 @@ final class AdaptiveQcm
     public function publicState(array $run,float $now): array
     {
         $state=['id'=>$run['id'],'evaluation'=>(bool)$run['evaluation'],'controlled'=>(bool)$run['controlled'],'now'=>$now,'ends_at'=>(float)$run['ends_at'],'finished'=>$run['finished_at']!==null];
-        if($state['finished'])return $state+[
-            'score'=>$run['score']===null?null:(float)$run['score'],'reason'=>$run['reason'],
-            'review'=>$run['_review']??[],'grading'=>json_decode($run['grading'],true,512,JSON_THROW_ON_ERROR),
-        ];
+        if($state['finished']){
+            $result=$state['evaluation']?[
+                'score'=>$run['score'],'grading'=>json_decode($run['grading'],true,512,JSON_THROW_ON_ERROR),
+                'correct_questions'=>(int)$run['correct_questions'],'total_questions'=>(int)$run['total_questions'],
+            ]:($run['_result']??null);
+            return $state+['score'=>isset($result['score'])?(float)$result['score']:null,'reason'=>$run['reason'],
+                'review'=>$run['_review']??[],'grading'=>$result['grading']??new stdClass(),
+                'correct_questions'=>$result['correct_questions']??null,'total_questions'=>$result['total_questions']??null,
+                'indicative'=>!$state['evaluation'],'result_available'=>$result!==null];
+        }
         $pool=array_column(json_decode($run['pool'],true,512,JSON_THROW_ON_ERROR),null,'id');
         $pending=$this->one('SELECT * FROM answers WHERE run_id=? AND result IS NULL',[$run['id']]);
         if($pending){

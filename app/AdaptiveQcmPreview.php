@@ -69,14 +69,14 @@ final class AdaptiveQcmPreview
         $this->questions(json_decode($run['pool'],true,512,JSON_THROW_ON_ERROR));
         $this->insert('runs',self::RUN_COLUMNS,[$run]);
         $this->insert('answers',self::ANSWER_COLUMNS,$snapshot['answers']);
-        if($run['finished_at']!==null&&$run['grading']==='{}')return $this->store->compactLegacyPreview($run);
+        if($run['finished_at']!==null&&$run['grading']==='{}'&&!empty($snapshot['answers']))return $this->store->compactLegacyPreview($run);
         return $run;
     }
 
     public function snapshot(array $run): array
     {
         $q=$this->store->db->prepare('SELECT * FROM answers WHERE run_id=? ORDER BY ordinal');$q->execute([$run['id']]);
-        unset($run['_review']);
+        unset($run['_review'],$run['_result']);
         return ['run'=>$run,'answers'=>$q->fetchAll()];
     }
 }

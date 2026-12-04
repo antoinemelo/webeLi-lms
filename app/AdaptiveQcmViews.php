@@ -42,6 +42,9 @@ function render_adaptive_qcm(array $item,array $blocks,bool $preview=false,?stri
         'easiest'=>'La question la plus facile n’a pas été réussie et aucune question aussi facile ne reste disponible.',
         'difficulty'=>'Score de difficulté','scale'=>'Bornes de difficulté','initial'=>'Barème initial',
         'score'=>'Résultat','review'=>'Correction','temporary'=>'Ce corrigé est temporaire : il disparaît lorsque vous quittez ou rechargez cette page.',
+        'indicativeScore'=>'Note indicative','correctCount'=>'Réponses justes',
+        'indicativeNotice'=>'Ce résultat est indicatif et n’est pas enregistré. Il disparaît en quittant ou rechargeant la page.',
+        'resultGone'=>'Le résultat indicatif et le corrigé ne sont plus conservés.',
         'reviewGone'=>'Le détail des réponses n’est plus conservé.', 'yourIncorrect'=>'Votre réponse incorrecte',
         'selected'=>'Votre choix','neutral'=>'Votre choix sans effet sur le résultat','single'=>'Une seule réponse possible.','multiple'=>'Plusieurs réponses possibles.',
         'question'=>'Question','total'=>'Temps total restant','remaining'=>'Temps de la question','ready'=>'Le chronomètre démarre lorsque vous commencez.','expected'=>'Réponse attendue'] as $key=>$label)$labels[$key]=t($label);
@@ -56,7 +59,7 @@ function render_adaptive_qcm(array $item,array $blocks,bool $preview=false,?stri
         'provisional'=>'Les questions disposent encore de peu d’historique. Le résultat reste une estimation.'] as $key=>$label)$labels[$key]=t($label);
     ?><section class="adaptive-qcm" data-adaptive-qcm data-item="<?=(int)$item['id']?>" data-preview="<?=$preview?'1':'0'?>" <?php if($externalShare!==null): ?>data-endpoint="?view=adaptive-qcm-external" data-share="<?=e($externalShare)?>"<?php endif; ?> data-labels="<?=e(json_encode($labels,JSON_UNESCAPED_UNICODE))?>">
       <h2><?=e(t('QCM adaptatif'))?></h2>
-      <p><?=e(t($externalShare!==null?'Entraînement anonyme : statistiques des questions inchangées, aucune note enregistrée.':(!empty($item['is_controlled_exercise'])?'Exercice contrôlé : statistiques actualisées, aucune note.':($preview?($item['is_evaluation']?'Mode évaluation':'Mode entraînement'):($item['is_evaluation']?'Évaluation : une tentative.':'Entraînement : nouvel essai après la fin.')))))?> · <?=(int)$item['estimated_minutes']?> min</p>
+      <p><?=e(t($externalShare!==null?'Entraînement anonyme : statistiques des questions inchangées, aucune note enregistrée.':(!empty($item['is_controlled_exercise'])?'Exercice contrôlé : statistiques actualisées, note indicative non enregistrée.':($preview?($item['is_evaluation']?'Mode évaluation':'Mode entraînement'):($item['is_evaluation']?'Évaluation : une tentative.':'Entraînement : nouvel essai après la fin.')))))?> · <?=(int)$item['estimated_minutes']?> min</p>
       <?php if($preview): ?><p><?=e(t('Test enseignant : vous pouvez recommencer librement. Vos essais ne modifient ni les résultats des apprenants ni les statistiques des questions.'))?></p><button type="button" class="button secondary" data-adaptive-restart hidden><?=e(t('Recommencer le test'))?></button><?php endif; ?>
       <div data-adaptive-content><p><?=e(t('Chargement…'))?></p></div><p data-adaptive-error role="alert" hidden></p><noscript><?=e(t('Activez JavaScript pour réaliser cette activité chronométrée.'))?></noscript>
     </section><?php
@@ -288,7 +291,7 @@ function adaptive_qcm_results(PDO $core,array $itemIds,bool $includeUnscored=fal
             if($item&&QuizAttempts::epoch($item)===$run['epoch'])$store->advance($run['id'],(int)$run['student_id'],$now);
         });
         $scoreFilter=$includeUnscored?'':' AND r.score IS NOT NULL';
-        $q=$store->db->prepare("SELECT r.* FROM runs r WHERE r.item_id IN ($marks) AND r.finished_at IS NOT NULL AND r.controlled=0 $scoreFilter
+        $q=$store->db->prepare("SELECT r.* FROM runs r WHERE r.item_id IN ($marks) AND r.finished_at IS NOT NULL AND r.evaluation=1 AND r.controlled=0 $scoreFilter
             AND NOT EXISTS(SELECT 1 FROM runs newer WHERE newer.item_id=r.item_id AND newer.student_id=r.student_id AND newer.epoch=r.epoch AND newer.finished_at IS NOT NULL AND newer.started_at>r.started_at)");$q->execute($ids);
         foreach($q->fetchAll() as $run)if($current($run))$out[(int)$run['item_id']][(int)$run['student_id']]=[
             'score_percent'=>$run['score']===null?null:(float)$run['score'],'correct_questions'=>(int)$run['correct_questions'],'total_questions'=>(int)$run['total_questions'],

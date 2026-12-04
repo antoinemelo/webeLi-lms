@@ -30,12 +30,16 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
       content.append(node('h3', labels.done), node('p', labels[state.reason] || ''));
       const number = value => new Intl.NumberFormat(document.documentElement.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
       const percent = value => new Intl.NumberFormat(document.documentElement.lang, { minimumFractionDigits: 1, maximumFractionDigits: 2 }).format(value);
-      if (state.score !== null) content.append(node('p', `${labels.score} : ${number(state.score / 10)} /10`, 'adaptive-score'));
+      if (state.indicative && state.result_available) {
+        content.append(node('p', `${labels.correctCount} : ${state.correct_questions} / ${state.total_questions}`, 'adaptive-counts'));
+      }
+      if (state.score !== null) content.append(node('p', `${state.indicative ? labels.indicativeScore : labels.score} : ${number(state.score / 10)} /10`, 'adaptive-score'));
+      if (state.indicative && state.result_available && !state.external) content.append(node('p', labels.indicativeNotice, 'adaptive-feedback'));
       if (state.grading?.method === 'all_answers') {
         content.append(node('p', `${labels.basis} : ${state.grading.answered}`));
-        if (state.score === null) content.append(node('p', state.controlled ? labels.controlled : labels.insufficient, 'adaptive-feedback'));
+        if (state.score === null) content.append(node('p', labels.insufficient, 'adaptive-feedback'));
         else if (state.grading.provisional) content.append(node('p', labels.provisional));
-      } else if (state.grading && state.grading.raw_score !== null) {
+      } else if (state.grading && state.grading.raw_score != null) {
         content.append(node('p', `${labels.difficulty} : ${percent(state.grading.raw_score)} %`));
         content.append(node('p', state.grading.relative
           ? `${labels.scale} : ${percent(state.grading.min)} % → ${percent(state.grading.max)} %`
@@ -69,7 +73,7 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
         // The correction is immediately beneath the score, before the calculation notes.
         const score = content.querySelector('.adaptive-score');
         if (score) score.after(review); else content.append(review);
-      } else content.append(node('p', labels.reviewGone));
+      } else content.append(node('p', state.indicative && !state.result_available ? labels.resultGone : labels.reviewGone));
       if (preview || !state.evaluation) content.append(button(labels.retry, () => request('start')));
       return;
     }
@@ -126,7 +130,10 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
       const response = await fetch(root.dataset.endpoint || '?view=adaptive-qcm', { method: 'POST', body: data, headers: { Accept: 'application/json' }, cache: 'no-store' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || labels.error);
-      if (generation !== viewGeneration) result.review = [];
+      if (generation !== viewGeneration) {
+        result.review = [];
+        if (result.indicative) { result.score = null; result.correct_questions = null; result.total_questions = null; result.grading = {}; result.result_available = false; }
+      }
       state = result; serverStart = state.now; clockStart = performance.now(); busy = false; paint();
     } catch (failure) {
       busy = false; if (generation !== viewGeneration) return;
@@ -140,6 +147,10 @@ document.querySelectorAll('[data-adaptive-qcm]').forEach((root) => {
   window.addEventListener('pagehide', () => {
     viewGeneration++; clearInterval(tick); retry = null;
     if (state) { state.review = []; delete state.feedback; }
+    if (state?.indicative) {
+      state.score = null; state.correct_questions = null; state.total_questions = null; state.grading = {}; state.result_available = false;
+      content.querySelectorAll('.adaptive-score, .adaptive-counts').forEach(element => element.remove());
+    }
     content.querySelector('[data-adaptive-review]')?.remove();
   });
   window.addEventListener('pageshow', (event) => { if (event.persisted) request('state'); });
