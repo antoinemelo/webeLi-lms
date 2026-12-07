@@ -14,11 +14,16 @@
       let kind = type.value, previewRequest = 0, objectUrl = null;
       const states = new Map(), sources = new Map([[source.value, body.value]]);
       const initialBody = body.value, initialFile = get('current-file').textContent;
+      const diagnostics = get('questionnaire-errors');
+      const updateDiagnostics = () => {
+        if (diagnostics) diagnostics.hidden = kind !== 'markdown' || body.value !== initialBody || !preview.hidden || !diagnostics.textContent.trim();
+      };
       const family = (value) => ['image', 'file'].includes(value) ? 'asset' : ['iframe', 'media'].includes(value) ? 'embed' : 'text';
       const snapshot = () => ({ body: body.value, caption: caption.value, alt: alt.value, height: height.value, source: source.value });
       const report = (message = '') => { feedback.textContent = message; feedback.hidden = !message; };
       const hidePreview = () => {
         previewRequest++; preview.hidden = true; preview.replaceChildren(); get('preview-close').hidden = true;
+        updateDiagnostics();
         if (objectUrl) { URL.revokeObjectURL(objectUrl); objectUrl = null; }
       };
       const imagePreview = () => {
@@ -86,6 +91,7 @@
           preview.querySelectorAll('input,textarea,select,button').forEach((control) => { control.disabled = true; control.removeAttribute('name'); });
           preview.querySelectorAll('form').forEach((form) => form.replaceWith(...form.childNodes));
           preview.hidden = false; get('preview-close').hidden = false;
+          updateDiagnostics();
         } catch (error) { if (request === previewRequest) report(error.message || config.previewError); }
       });
       update();

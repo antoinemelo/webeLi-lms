@@ -24,8 +24,8 @@
 .qcm-live-progress{font-weight:700;color:#5b4be7}.qcm-live-count{font-weight:650}
 .qcm-live-options{display:grid;gap:.8rem;margin:1rem 0 1.5rem;padding:0;border:0;min-width:0}
 .qcm-live-choice,.qcm-live-result{display:flex;align-items:center;gap:.8rem;padding:1rem;border:1px solid #cfc9f5;border-radius:.8rem;background:#fff;overflow-wrap:anywhere}
-.qcm-live-choice{cursor:pointer;min-height:3.5rem;box-sizing:border-box}.qcm-live-choice:has(input:checked){border-color:#5b4be7;background:#efedff}
-.qcm-live-choice input{flex:0 0 auto;width:1.25rem;height:1.25rem;accent-color:#5b4be7}
+.qcm-live-choice{align-items:flex-start;cursor:pointer;min-height:3.5rem;box-sizing:border-box}.qcm-live-choice:has(input:checked){border-color:#5b4be7;background:#efedff}
+.qcm-live-choice input{flex:0 0 auto;margin:.15rem 0 0;width:1.25rem;height:1.25rem;accent-color:#5b4be7}
 .qcm-live-result{display:grid;grid-template-columns:1fr auto}.qcm-live-result progress{width:100%;grid-column:1/-1;height:.8rem;accent-color:#5b4be7}
 .qcm-answer-kind{grid-column:1/-1;font-size:.9em;font-weight:650}.qcm-kind-right{color:#216140}.qcm-kind-wrong{color:#9d2838}.qcm-kind-neutral{color:#625d71}
 .qcm-live-controls{display:flex;gap:.8rem;flex-wrap:wrap;margin:1.5rem 0}.qcm-live .button{cursor:pointer;white-space:normal;text-align:center;min-height:2.75rem}.qcm-live button:disabled{opacity:.55;cursor:wait}

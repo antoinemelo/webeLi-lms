@@ -1,6 +1,6 @@
 // CacheStorage is shared by every application on an origin, not by SW scope.
 const CACHE_PREFIX = `liike-shell:${self.registration.scope}:`;
-const CACHE = `${CACHE_PREFIX}v215`;
+const CACHE = `${CACHE_PREFIX}v218`;
 const SHELL = [
   'assets/vendor/bootstrap/bootstrap.min.css',
   'assets/vendor/bootstrap/bootstrap.bundle.min.js',
@@ -12,6 +12,7 @@ const SHELL = [
   'assets/app.css',
   'assets/guides/guides.css',
   'assets/app.js',
+  'assets/pdf-viewer.js',
   'assets/activity-grades.js',
   'assets/qcm-modes.js',
   'assets/qcm-adaptive.js',

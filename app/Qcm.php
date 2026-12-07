@@ -16,33 +16,41 @@ final class Qcm
     {
         if(preg_match('/^\s*:::qcm_tiers\b/u',$source))return [['type'=>'reference','source'=>$source,'valid'=>AdaptiveQcm::reference($source)!==null]];
         $lines=explode("\n",str_replace(["\r\n","\r"],"\n",$source));
-        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$formIndex=0;$formTitle='';$mode='classic';$domain='';$theme='';$validHeader=true;
+        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$formIndex=0;$formTitle='';$mode='classic';$domain='';$theme='';$validHeader=true;$formStart=0;
         $flushMarkdown=static function()use(&$sections,&$markdown):void{
             $text=trim(implode("\n",$markdown));$markdown=[];
             if($text!=='')$sections[]=['type'=>'markdown','source'=>$text];
         };
-        foreach($lines as $line){
+        foreach($lines as $lineIndex=>$line){
             if(!$inQuiz&&preg_match('/^\s*:::\s*(form_na|form_xy)(?:\[([^\]\r\n]{1,150})\])?\s*$/u',$line,$opening)){
-                $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=$opening[1];$formTitle=trim($opening[2]??'');continue;
+                $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=$opening[1];$formTitle=trim($opening[2]??'');$formStart=$lineIndex+1;continue;
             }
-            if(!$inQuiz&&preg_match('/^\s*:::\s*form_(?:na|xy)\b/u',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=false;$mode='form_xy';$formTitle='';continue;}
+            if(!$inQuiz&&preg_match('/^\s*:::\s*form_(?:na|xy)\b/u',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=false;$mode='form_xy';$formTitle='';$formStart=$lineIndex+1;continue;}
             if(!$inQuiz&&preg_match('/^\s*:::\s*qcm(_strict|_classe|_adap|_adaptatif)?(?:\[([^\]\r\n]{1,100})\]\[([^\]\r\n]{1,100})\])?\s*$/iu',$line,$opening)){
                 $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=match(mb_strtolower($opening[1]??'')){ '_strict'=>'strict','_classe'=>'classe','_adap','_adaptatif'=>'adaptive',default=>'classic' };$domain=trim($opening[2]??'');$theme=trim($opening[3]??'');continue;
             }
             if(!$inQuiz&&preg_match('/^\s*:::\s*qcm_(?:adap|adaptatif)\b/iu',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$mode='adaptive';$validHeader=false;$domain='';$theme='';continue;}
             if($inQuiz&&preg_match('/^\s*:::\s*$/u',$line)){
-                $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse($raw):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
+                $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse(implode("\n",$quiz),$formStart):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
                 $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'domain'=>$domain,'theme'=>$theme,'source'=>$raw,'index'=>$isForm?$formIndex++:$quizIndex++,'valid'=>$validHeader&&$parsed['valid'],'questions'=>$parsed['questions']];
+                if($isForm)$sections[array_key_last($sections)]['errors']=self::formErrors($parsed['errors'],$validHeader,$formStart);
                 $quiz=[];$inQuiz=false;continue;
             }
             if($inQuiz)$quiz[]=$line;else $markdown[]=$line;
         }
         if($inQuiz){
-            $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse($raw):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
+            $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse(implode("\n",$quiz),$formStart):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
             $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'source'=>$raw,'index'=>$isForm?$formIndex:$quizIndex,'valid'=>false,'questions'=>$parsed['questions']];
+            if($isForm)$sections[array_key_last($sections)]['errors']=[...self::formErrors($parsed['errors'],$validHeader,$formStart),['line'=>count($lines),'question'=>0,'title'=>'','code'=>'missing_closing_marker','start_line'=>$formStart,'message'=>'Il manque la ligne ::: à la fin du formulaire.']];
         }
         $flushMarkdown();
         return $sections;
+    }
+
+    private static function formErrors(array $errors,bool $validHeader,int $line): array
+    {
+        if(!$validHeader)array_unshift($errors,['line'=>$line,'question'=>0,'title'=>'','message'=>'En-tête invalide : utilisez :::form_na[Titre] ou :::form_xy[Titre], avec un titre facultatif de 150 caractères au maximum.']);
+        return $errors;
     }
 
     public static function hasValidQuiz(string $source,bool $individualOnly=false): bool

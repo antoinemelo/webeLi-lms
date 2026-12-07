@@ -349,6 +349,8 @@ La page affiche uniquement le **nombre de réponses reçues** et les liens PDF e
 
 Le **CSV** conserve le détail, une ligne par question et envoi, avec origine, nom, IP, date UTC et version. Les tabulations, virgules, points-virgules, guillemets et retours à la ligne dans une réponse restent dans une même cellule lors d’une ouverture CSV correcte (séparateur point-virgule). Au-delà de 500 envois ou pour un PDF trop volumineux, utilisez le CSV.
 
+Sur téléphone, tablette en vue étroite et dans l’application installée, les PDF des **réponses aux formulaires**, des **résultats d’activité** et des **exports de progression** s’ouvrent dans la même visionneuse que les documents téléversés. La barre supérieure reste accessible pendant le défilement : **croix dans un cercle** pour revenir à la page précédente, **partage** pour ouvrir les options de l’appareil si le navigateur permet le partage de fichiers, et **téléchargement** pour enregistrer le PDF. Le bouton Retour du navigateur ferme également l’aperçu. Le partage transmet le fichier PDF, pas une adresse privée du LMS. Les CSV et Excel se téléchargent directement.
+
 #### Téléphones et numéros dans les formulaires
 
 Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres contrôlés :
@@ -370,6 +372,8 @@ Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres co
 
 `[n]` seul reste un champ numérique libre. Les bornes et la précision sont facultatives et cumulables. `{#}` impose un entier ; `{#.#}` autorise au maximum une décimale ; `{#.##}` au maximum deux (jusqu’à 30). La partie entière peut avoir plusieurs chiffres. Les bornes sont inclusives et peuvent être négatives ou décimales : `[n](-2.5-3.5){#.#}`. Une valeur trop précise est refusée, jamais arrondie. Un nombre entier convient aussi lorsque des décimales sont autorisées. Le navigateur et le serveur contrôlent les réponses. Ajoutez `[f]` pour une question facultative, par exemple `[nb](0,5,10)[f]` ou `[n]{#.##}[f]`.
 
+Un formulaire invalide affiche les erreurs dans un encadré rouge, avec la cause en premier, puis le numéro et l’intitulé de la question et le numéro de ligne dans son **bloc Markdown** (les lignes vides comptent). Les erreurs du contenu enregistré sont visibles directement sous le texte dans l’éditeur ; après modification, cliquez sur **Aperçu** pour vérifier votre nouvelle saisie. L’aperçu signale également les en-têtes incorrects, les choix incomplets et les limites dépassées. Si la fermeture manque, le message **« Il manque la ligne ::: à la fin du formulaire »** indique où l’ajouter et montre les dernières lignes du formulaire avec la fermeture ajoutée en rouge. Placez `:::` seul sur une nouvelle ligne, après le dernier choix de réponse ou le dernier type de champ. Le texte n’est pas modifié automatiquement.
+
 Les formulaires acceptent `[nt]` pour un téléphone et `[nf]` pour un numéro formaté. Les options s’écrivent entre parenthèses et le format entre accolades :
 
 ```text
@@ -388,6 +392,8 @@ Dans l’espace de l’indicatif, saisir `+` affiche les propositions ; saisir `
 Chaque `#` représente exactement un chiffre. Les exemples produisent respectivement `+41 98 765 4321`, `+41 79 123 4567`, `756.0123.4567.89` et `012-34-567`. Les zéros initiaux sont conservés, ainsi que le préfixe et les séparateurs dans les réponses et les exports. On peut saisir les chiffres seuls ou coller le numéro complet ; le format est appliqué en quittant le champ et contrôlé côté serveur.
 
 Pour un téléphone de longueur variable, utilisez `[nt](+41,+33)` sans masque ; le total reste limité à 15 chiffres, indicatif compris. Le masque est obligatoire avec `[nf]`. Ajoutez `[f]` pour un champ facultatif, par exemple `[nt](+41,+33){## ### ####}[f]`.
+
+Le préfixe de `[nf]` accepte uniquement des chiffres. Son masque autorise `#`, les espaces et les séparateurs `. - / ( )`, sans lettres : `[nf](1m){##}` et `[nf](1){m##}` sont donc invalides. Pour une taille, indiquez l’unité dans la question : **Taille en cm ?** avec `[n]{#}[f]` (exemple : `175`), ou **Taille en mètres ?** avec `[n]{#.##}[f]` (exemple : `1.75`).
 
 Les courriels se saisissent dans un seul champ. `[@]` accepte tous les domaines valides. Avec `[@](@eduge.ch,@gmail.com)`, saisir `prenom@` propose ces deux domaines, puis `prenom@edu` filtre sur `eduge.ch` ; les autres domaines sont refusés. Avec `[@](@gmail.com,@yahoo.com,@)`, les propositions restent disponibles et l’option `@` seul autorise tout autre domaine valide. Ajoutez `[f]` pour un courriel facultatif, par exemple `[@](@eduge.ch)[f]`.
 

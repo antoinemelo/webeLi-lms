@@ -67,6 +67,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
 [nf](756){.####.####.##}
 [nf]{###-##-###}</pre>
         <p><?=e(t('[nf] crée un numéro formaté : le préfixe entre parenthèses est facultatif et fixe. Le format entre accolades est obligatoire. Chaque # représente exactement un chiffre ; les espaces, points, tirets, barres obliques et parenthèses du format sont conservés.'))?></p>
+        <p><?=e(t('Le préfixe de [nf] contient uniquement des chiffres. Les lettres sont interdites dans le masque : indiquez les unités dans la question, par exemple Taille en cm avec [n]{#}[f].'))?></p>
         <p><?=e(t('Exemples : +41 98 765 4321, +41 79 123 4567, 756.0123.4567.89 et 012-34-567. Saisissez les chiffres ou collez le numéro complet : la mise en forme se fait en quittant le champ. Les zéros initiaux restent conservés.'))?></p>
         <p><?=e(t('Un téléphone accepte au maximum 15 chiffres, indicatif compris. Ajoutez [f] pour le rendre facultatif, par exemple [nt](+41,+33){## ### ####}[f].'))?></p>
         <p><?=e(t('Le courriel se saisit toujours dans un seul champ. Avec des options, les domaines sont proposés dès la saisie de @, puis filtrés pendant la frappe. Sans options, [@] accepte tous les domaines valides.'))?></p>
@@ -76,6 +77,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
 [@](@eduge.ch)[f]</pre>
         <p><?=e(t('Sans @ seul dans les options, seuls les domaines listés sont autorisés. Ajouter @ propose aussi Autre domaine et permet toute autre adresse valide. Les options ne changent pas la validation du courriel.'))?></p>
         <p><?=e(t('Les questions sont obligatoires. Ajoutez [f] au type pour rendre une question facultative, par exemple [tc][f]. Le titre après le marqueur est facultatif. Terminez par :::.'))?></p>
+        <p><?=e(t('Si le formulaire est invalide, l’aperçu indique chaque question concernée, la ligne du bloc Markdown et la correction attendue.'))?></p>
         <p><?=e(t('Un formulaire accepte 50 questions au maximum, 10 valeurs par échelle [nb], 30 choix par question [u] ou [m], 500 caractères par réponse courte et 4 000 pour un paragraphe.'))?></p>
         <p><?=e(t('Réponses au formulaire, sous Commentaires dans l’éditeur, donne au propriétaire tous les envois de ce contenu, quels que soient le parcours ou le lien externe. Depuis le menu d’une étape, seuls les envois de cette étape sont inclus. La page affiche le compteur et les liens PDF et CSV.'))?></p>
         <p><?=e(t('Le PDF regroupe les réponses par question : tableaux pour les textes et coordonnées, anneaux avec pourcentages pour [nb], barres par fréquence décroissante pour [n]. Les réponses vides sont comptées séparément. Le CSV conserve le détail, les dates, les adresses IP et l’origine ; les séparateurs dans une réponse restent dans une même cellule.'))?></p>
@@ -158,7 +160,7 @@ function render_qcm_class_page(array $user): void
     $teacher=$context['teacher'];$projection=$teacher&&($_GET['projection']??'')==='1';
     $params=['item'=>$item,'block'=>$block,'key'=>$key];
     $strings=qcm_class_labels();
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?=e(t('QCM en classe'))?> · <?=e($context['item']['title'])?></title><link rel="stylesheet" href="assets/app.css?v=192"><link rel="stylesheet" href="assets/qcm-modes.css?v=4"></head>
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title><?=e(t('QCM en classe'))?> · <?=e($context['item']['title'])?></title><link rel="stylesheet" href="assets/app.css?v=193"><link rel="stylesheet" href="assets/qcm-modes.css?v=5"></head>
     <body class="qcm-class-page<?=$projection?' qcm-projection':''?>" data-csrf="<?=e(csrf_token())?>">
     <main class="qcm-live" data-qcm-live data-teacher="<?=$teacher?'1':'0'?>" data-projection="<?=$projection?'1':'0'?>" data-context="<?=e(json_encode($params,JSON_THROW_ON_ERROR))?>" data-labels="<?=e(json_encode($strings,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
       <header class="qcm-live-header"><a class="back" href="<?=e(route($teacher?'teacher-preview-page':'learn',['item'=>$item]))?>">← <?=e(t('Retour à l’étape'))?></a><div class="qcm-live-tools"><?php if($teacher&&!$projection): ?><a class="button secondary" href="<?=e(route('qcm-class',$params+['projection'=>1]))?>" target="_blank" rel="noopener"><?=e(t('Ouvrir la projection'))?></a><?php endif; ?><button type="button" class="button secondary" data-qcm-fullscreen><?=e(t('Plein écran'))?></button></div></header>

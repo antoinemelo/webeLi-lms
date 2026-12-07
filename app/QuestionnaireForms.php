@@ -63,50 +63,69 @@ final class QuestionnaireForms
         return $stores[$path];
     }
 
-    public static function parse(string $source): array
+    public static function parse(string $source,int $lineOffset=0): array
     {
         $types=['tc'=>'texte','tm'=>'majuscules','p'=>'paragraphe','@'=>'courriel','n'=>'nombre','d'=>'date','u'=>'unique','m'=>'multiple'];
-        $questions=[];$current=null;$valid=true;
-        foreach(explode("\n",$source) as $line){
+        $questions=[];$current=null;$valid=true;$errors=[];$locations=[];
+        $fail=static function(string $message,int $line,?int $question=null,?string $title=null)use(&$valid,&$errors,&$questions,&$current):void{
+            $valid=false;
+            $errors[]=['line'=>$line,'question'=>$question??($current===null?0:count($questions)+1),'title'=>$title??($current['title']??''),'message'=>$message];
+        };
+        foreach(explode("\n",str_replace(["\r\n","\r"],"\n",$source)) as $index=>$line){
+            $lineNumber=$lineOffset+$index+1;
             $line=trim($line);if($line==='')continue;
             if(preg_match('/^#\s+(.+)$/u',$line,$m)){
                 if($current!==null)$questions[]=$current;
-                $current=['title'=>trim($m[1]),'kind'=>'texte','required'=>true,'choices'=>[]];continue;
+                $current=['title'=>trim($m[1]),'kind'=>'texte','required'=>true,'choices'=>[]];$locations[]=[$lineNumber];continue;
             }
-            if($current===null){$valid=false;continue;}
+            if($current===null){$fail('Commencez chaque question par # suivi d’un espace et de son intitulé.',$lineNumber);continue;}
+            if(preg_match('/^\[(?:tc|tm|p|@|n|nb|nt|nf|d|u|m)\]/',$line)&&substr_count($line,'[f]')>1){$fail('L’option [f] ne doit apparaître qu’une seule fois.',$lineNumber);continue;}
             if(preg_match('/^\[(nb|n)\](\[f\])?\s*(?:\(([^()\r\n]*)\))?\s*(?:\{([^{}\r\n]*)\})?\s*(\[f\])?$/u',$line,$m,PREG_UNMATCHED_AS_NULL)){
-                $settings=self::scalarSettings($m[1],$m[3]??null,$m[4]??null);
-                if(isset($current['typed'])||$current['choices']||$settings===null||(!empty($m[2])&&!empty($m[5]))){$valid=false;continue;}
+                $settings=self::scalarSettings($m[1],$m[3]??null,$m[4]??null,$reason);
+                if(isset($current['typed'])){$fail('Une question ne peut avoir qu’une seule ligne de type.',$lineNumber);continue;}
+                if($current['choices']){$fail('Les champs [n] et [nb] ne doivent pas avoir de propositions [-].',$lineNumber);continue;}
+                if($settings===null){$fail($reason,$lineNumber);continue;}
                 $current=array_merge($current,$settings,['typed'=>true,'required'=>empty($m[2])&&empty($m[5])]);continue;
             }
             if(preg_match('/^\[@\](\[f\])?\s*\(([^()\r\n]*)\)\s*(\[f\])?$/u',$line,$m)){
                 $domains=array_map(static fn($domain)=>strtolower(trim($domain)),explode(',',$m[2]));
-                if(isset($current['typed'])||count($domains)>30||count(array_unique($domains))!==count($domains)||(!empty($m[1])&&!empty($m[3]))){$valid=false;continue;}
-                foreach($domains as $domain)if($domain!=='@'&&!self::emailDomainValid($domain))$valid=false;
+                if(isset($current['typed'])){$fail('Une question ne peut avoir qu’une seule ligne de type.',$lineNumber);continue;}
+                if(count($domains)>30||count(array_unique($domains))!==count($domains)){$fail('Indiquez au maximum 30 domaines de courriel, sans doublon.',$lineNumber);continue;}
+                foreach($domains as $domain)if($domain!=='@'&&!self::emailDomainValid($domain)){$fail('Chaque domaine doit commencer par @, par exemple @eduge.ch. Utilisez @ seul pour autoriser un domaine libre.',$lineNumber);break;}
                 $current=array_merge($current,['kind'=>'courriel_domaine','domains'=>$domains,'typed'=>true,'required'=>empty($m[1])&&empty($m[3])]);continue;
             }
             if(preg_match('/^\[(nt|nf)\](\[f\])?\s*(?:\(([^()\r\n]*)\))?\s*(?:\{([^{}\r\n]*)\})?\s*(\[f\])?$/u',$line,$m)){
-                $settings=self::numberSettings($m[1],$m[3]??'',$m[4]??'');
-                if(isset($current['typed'])||$settings===null||(!empty($m[2])&&!empty($m[5]))){$valid=false;continue;}
+                $settings=self::numberSettings($m[1],$m[3]??'',$m[4]??'',$reason);
+                if(isset($current['typed'])){$fail('Une question ne peut avoir qu’une seule ligne de type.',$lineNumber);continue;}
+                if($settings===null){$fail($reason,$lineNumber);continue;}
                 $current=array_merge($current,$settings,['typed'=>true,'required'=>empty($m[2])&&empty($m[5])]);continue;
             }
             if(preg_match('/^\[(tc|tm|[p@ndum])\](\[f\])?$/u',$line,$m)){
-                if(isset($current['typed'])){$valid=false;continue;}
+                if(isset($current['typed'])){$fail('Une question ne peut avoir qu’une seule ligne de type.',$lineNumber);continue;}
                 $current['typed']=true;$current['kind']=$types[$m[1]];$current['required']=empty($m[2]);continue;
             }
-            if(preg_match('/^\[(?:-| |v|x)\]\s+(.+)$/u',$line,$m)){if(!empty($current['numeric_choices'])){$valid=false;continue;}$current['choices'][]=trim($m[1]);continue;}
-            $valid=false;
+            if(preg_match('/^\[(?:-| |v|x)\]\s+(.+)$/u',$line,$m)){
+                if(!empty($current['numeric_choices'])){$fail('Une échelle [nb] définit ses choix entre parenthèses : retirez les propositions [-].',$lineNumber);continue;}
+                $current['choices'][]=trim($m[1]);$locations[count($questions)][]=$lineNumber;continue;
+            }
+            $fail(str_starts_with($line,'[')?'Type ou options non reconnus. Types disponibles : [tc], [tm], [p], [@], [n], [nb], [nt], [nf], [d], [u], [m]. Ajoutez [f] après le type ou ses options.':'Ligne non reconnue : utilisez # pour une nouvelle question et [-] pour une proposition.',$lineNumber);
         }
         if($current!==null)$questions[]=$current;
-        foreach($questions as &$q){
+        foreach($questions as $index=>&$q){
             if($q['choices']&&!isset($q['typed']))$q['kind']='unique';
             unset($q['typed']);
             $choice=in_array($q['kind'],['unique','multiple'],true);
-            if(mb_strlen($q['title'])>1000||($choice?(count($q['choices'])<2||count($q['choices'])>30):count($q['choices'])>0))$valid=false;
-            foreach($q['choices'] as $text)if(mb_strlen($text)>500)$valid=false;
-            if(count(array_unique($q['choices']))!==count($q['choices']))$valid=false;
+            $line=$locations[$index][0];
+            if(mb_strlen($q['title'])>1000)$fail('L’intitulé de la question ne doit pas dépasser 1 000 caractères.',$line,$index+1,$q['title']);
+            if($choice&&(count($q['choices'])<2||count($q['choices'])>30))$fail('Un choix [u] ou [m] doit comporter de 2 à 30 propositions.',$line,$index+1,$q['title']);
+            if(!$choice&&$q['choices'])$fail('Seuls les types [u] et [m] acceptent des propositions [-].',$line,$index+1,$q['title']);
+            foreach($q['choices'] as $i=>$text)if(mb_strlen($text)>500)$fail('Une proposition ne doit pas dépasser 500 caractères.',$locations[$index][$i+1]??$line,$index+1,$q['title']);
+            if(count(array_unique($q['choices']))!==count($q['choices']))$fail('Deux propositions de cette question sont identiques.',$line,$index+1,$q['title']);
         }unset($q);
-        return ['valid'=>$valid&&count($questions)>0&&count($questions)<=50,'questions'=>$questions];
+        if(!$questions)$fail('Ajoutez au moins une question commençant par #.',$lineOffset+1,0,'');
+        if(count($questions)>50)$fail('Un formulaire ne peut pas dépasser 50 questions.',$locations[50][0],51,$questions[50]['title']);
+        usort($errors,static fn($a,$b)=>$a['line']<=>$b['line']);
+        return ['valid'=>$valid,'questions'=>$questions,'errors'=>$errors];
     }
 
     /** Canonical decimal strings avoid rounding around range boundaries and precision limits. */
@@ -133,33 +152,42 @@ final class QuestionnaireForms
         $result=(strlen($ai)<=>strlen($bi))?:strcmp($ai,$bi)?:strcmp(str_pad($af,$length,'0'),str_pad($bf,$length,'0'));
         return $negativeA?-$result:$result;
     }
-    private static function scalarSettings(string $type,?string $options,?string $format): ?array
+    private static function scalarSettings(string $type,?string $options,?string $format,?string &$error=null): ?array
     {
+        $error='Les parenthèses et accolades ne doivent pas être vides : complétez-les ou retirez-les.';
         if(($options!==null&&trim($options)==='')||($format!==null&&trim($format)===''))return null;
         $settings=['kind'=>'nombre'];$options=trim($options??'');$format=trim($format??'');
         // In authoring options the comma separates choices; decimals use a dot.
         $number='[+-]?[0-9]+(?:\.[0-9]+)?';$range=null;
         if($options!==''&&preg_match('/^('.$number.')\s*-\s*('.$number.')$/D',$options,$m)){
             $min=self::decimal($m[1]);$max=self::decimal($m[2]);
+            $error='Les bornes doivent être des nombres valides, avec le minimum avant le maximum.';
             if($min===null||$max===null||self::compareDecimals($min,$max)>0)return null;
             $range=[$min,$max];
         }
         if($type==='nb'){
+            $error='Une échelle [nb] attend un intervalle ou une liste entre parenthèses, sans masque : [nb](0-3) ou [nb](0,5,10).';
             if($format!==''||$options==='')return null;
             if($range!==null){
                 [$min,$max]=$range;
+                $error='Les bornes d’un intervalle [nb] doivent être des entiers de 15 chiffres au maximum.';
                 if(str_contains($min,'.')||str_contains($max,'.')||strlen(ltrim($min,'-'))>15||strlen(ltrim($max,'-'))>15)return null;
+                $error='Une échelle [nb] doit proposer de 2 à 10 valeurs, bornes incluses.';
                 $count=(int)$max-(int)$min+1;if($count<2||$count>10)return null;
                 $choices=array_map('strval',range((int)$min,(int)$max));
             }else{
+                $error='Une échelle [nb] doit proposer de 2 à 10 valeurs, bornes incluses.';
                 $choices=explode(',',$options);if(count($choices)<2||count($choices)>10)return null;
+                $error='La liste [nb] doit contenir des nombres séparés par des virgules ; utilisez un point pour les décimales.';
                 foreach($choices as &$choice){$choice=trim($choice);if(!preg_match('/^'.$number.'$/D',$choice)||($choice=self::decimal($choice))===null)return null;}unset($choice);
+                $error='Les valeurs de l’échelle [nb] doivent être distinctes.';
                 if(count(array_unique($choices))!==count($choices))return null;
             }
             return ['kind'=>'unique','numeric_choices'=>true,'choices'=>$choices];
         }
-        if($options!==''){if($range===null)return null;$settings+=['min'=>$range[0],'max'=>$range[1]];}
+        if($options!==''){$error='Le champ [n] attend un intervalle, par exemple [n](0-3). Pour une liste de choix, utilisez [nb](0,5,10).';if($range===null)return null;$settings+=['min'=>$range[0],'max'=>$range[1]];}
         if($format!==''){
+            $error='La précision de [n] s’écrit {#} pour un entier, {#.#} pour une décimale ou {#.##} pour deux (30 au maximum).';
             if(!preg_match('/^#(?:\.(#{1,30}))?$/D',$format,$m))return null;
             $settings['precision']=strlen($m[1]??'');
         }
@@ -178,20 +206,32 @@ final class QuestionnaireForms
         if(isset($question['precision'])&&strlen($fraction)>$question['precision'])throw new InvalidArgumentException('Respectez la précision demandée pour le nombre.');
     }
 
-    private static function numberSettings(string $type,string $options,string $mask): ?array
+    private static function numberSettings(string $type,string $options,string $mask,?string &$error=null): ?array
     {
         $mask=trim($mask);
-        if($mask!==''&&(strlen($mask)>80||!preg_match('~^[# .()/\-]+$~D',$mask)||substr_count($mask,'#')<1||substr_count($mask,'#')>30))return null;
+        if($mask!==''){
+            $error='Le masque ne doit pas dépasser 80 caractères.';if(strlen($mask)>80)return null;
+            $error='Le masque accepte uniquement #, les espaces et les séparateurs . - / ( ). Les lettres ne sont pas autorisées ; placez les unités dans le titre de la question.';
+            if(!preg_match('~^[# .()/\-]+$~D',$mask))return null;
+            $error='Le masque doit contenir de 1 à 30 caractères #, un par chiffre.';
+            if(substr_count($mask,'#')<1||substr_count($mask,'#')>30)return null;
+        }
         if($type==='nf'){
             $prefix=trim($options);
-            if($mask===''||($prefix!==''&&!preg_match('/^[0-9]{1,30}$/D',$prefix)))return null;
+            $error='Le type [nf] nécessite un masque entre accolades, par exemple [nf]{###-##-###}.';if($mask==='')return null;
+            $error='Le préfixe de [nf] doit contenir de 1 à 30 chiffres uniquement, par exemple 756. Placez les unités dans le titre de la question.';
+            if($prefix!==''&&!preg_match('/^[0-9]{1,30}$/D',$prefix))return null;
             return ['kind'=>'nombre_formate','prefix'=>$prefix,'mask'=>$mask];
         }
         $prefixes=array_map(static fn($value)=>preg_replace('/\s+/u',' ',trim($value)),explode(',',$options));
+        $error='Indiquez de 1 à 30 indicatifs téléphoniques distincts, par exemple [nt](+41,+33).';
         if(!$prefixes||count($prefixes)>30||count(array_unique($prefixes))!==count($prefixes))return null;
         foreach($prefixes as $prefix){
             $length=strlen(str_replace(['+',' '],'',$prefix));
-            if(!preg_match('/^\+[1-9][0-9]*(?: [0-9]+)*$/D',$prefix)||$length>14||($mask!==''&&$length+substr_count($mask,'#')>15))return null;
+            $error='Chaque indicatif doit commencer par + suivi de chiffres, par exemple +41 ou +41 79.';
+            if(!preg_match('/^\+[1-9][0-9]*(?: [0-9]+)*$/D',$prefix))return null;
+            $error='Un téléphone accepte au maximum 15 chiffres, dont 14 au maximum dans l’indicatif.';
+            if($length>14||($mask!==''&&$length+substr_count($mask,'#')>15))return null;
         }
         return ['kind'=>'telephone','prefixes'=>$prefixes,'mask'=>$mask];
     }

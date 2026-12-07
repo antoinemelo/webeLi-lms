@@ -17,7 +17,7 @@ function forms_browser_secret(bool $create=false): string
 function questionnaire_assets(): string
 {
     static $sent=false;if($sent)return '';$sent=true;
-    return '<link rel="stylesheet" href="assets/forms.css?v=4"><script src="assets/forms.js?v=4" defer></script>';
+    return '<link rel="stylesheet" href="assets/forms.css?v=5"><script src="assets/forms.js?v=4" defer></script>';
 }
 function questionnaire_scalar_input(array $question,string $name,string $id): string
 {
@@ -69,8 +69,39 @@ function questionnaire_number_input(array $question,string $name,string $id): st
 function render_questionnaire_static(array $section): string
 {
     $html='<section class="qcm-static"><h3>'.e($section['title']?:t('Formulaire')).'</h3>';
+    if(!$section['valid'])return $html.questionnaire_definition_errors($section).'</section>';
     foreach($section['questions'] as $q){$html.='<p><strong>'.e($q['title']).'</strong></p>';foreach($q['choices'] as $choice)$html.='<p>□ '.e($choice).'</p>';if(!$q['choices'])$html.='<p>................................................................</p>';}
     return $html.'</section>';
+}
+function questionnaire_definition_errors(array $section): string
+{
+    $html='<div class="alert alert-danger text-break" role="alert"><strong>'.e(t('Formulaire à corriger')).'</strong>';
+    if(empty($section['errors']))return $html.'<p>'.e(t('Formulaire incomplet : vérifiez les questions et leurs types.')).'</p></div>';
+    $html.='<ul class="list-unstyled mb-0 mt-2">';
+    foreach($section['errors'] as $error){
+        $location=t('Ligne :line du bloc Markdown',['line'=>$error['line']]);
+        if($error['question']>0)$location=t('Question :number · :title',['number'=>$error['question'],'title'=>$error['title']]).' — '.$location;
+        $html.='<li class="mt-3"><strong class="d-block">'.e(t($error['message'])).'</strong>';
+        if(($error['code']??'')==='missing_closing_marker'){
+            $html.='<small class="d-block">'.e(t('Formulaire commencé à la ligne :line du bloc Markdown.',['line'=>$error['start_line']])).'</small>';
+            $html.='<p class="mt-2 mb-2">'.e(t('Ajoutez ::: seul sur une nouvelle ligne, après le dernier choix de réponse ou le dernier type de champ.')).'</p>';
+            $ending=implode("\n",array_slice(explode("\n",rtrim($section['source'])),-3));
+            $html.='<p class="mb-2">'.e(t('La fin du formulaire doit ressembler à ceci :')).'</p><pre class="border rounded bg-white text-body p-3 mb-0" style="white-space:pre-wrap;overflow-wrap:anywhere"><code>'.e($ending).($ending!==''?"\n":'').'<strong class="text-danger">:::</strong></code></pre>';
+        }else $html.='<small class="d-block">'.e($location).'</small>';
+        $html.='</li>';
+    }
+    return $html.'</ul></div>';
+}
+/** Saved authoring errors are visible without opening the preview or changing the source. */
+function questionnaire_editor_errors(string $source): string
+{
+    if(!preg_match('/^\s*:::\s*form_/m',$source))return '';
+    $html='';
+    foreach(Qcm::sections($source) as $section)if($section['type']==='form'&&!$section['valid']){
+        if($section['title']!=='')$html.='<p class="fw-semibold mb-2">'.e($section['title']).'</p>';
+        $html.=questionnaire_definition_errors($section);
+    }
+    return $html;
 }
 function render_questionnaire_form(array $section,int $blockId,int $itemId=0,string $share='',bool $preview=false): string
 {
@@ -78,7 +109,7 @@ function render_questionnaire_form(array $section,int $blockId,int $itemId=0,str
     $domId='form-'.$blockId.'-'.$section['index'].($preview&&$blockId===0?'-preview-'.(++$previewSequence):'');
     $html=questionnaire_assets();$named=$section['mode']==='form_na';
     $html.='<section class="questionnaire-card" id="'.$domId.'"><header><h3>'.e($section['title']?:t('Formulaire')).'</h3><span>'.e(t($named?'Formulaire nominatif':'Formulaire anonyme')).'</span></header>';
-    if(!$section['valid'])return $html.'<p class="alert alert-warning">'.e(t('Formulaire incomplet : vérifiez les questions et leurs types.')).'</p></section>';
+    if(!$section['valid'])return $html.questionnaire_definition_errors($section).'</section>';
     if($share!==''&&$named&&!actor())return $html.'<p>'.e(t('Connectez-vous pour répondre à ce formulaire nominatif. Votre nom sera associé aux réponses.')).'</p><a class="btn btn-dark" href="'.e(route('login')).'">'.e(t('Se connecter')).'</a></section>';
     if(!$preview){
         try{
@@ -204,7 +235,7 @@ function questionnaire_results_http(): never
     }
     library_share_page_start(t('Réponses au formulaire'),'Formulaires');
     echo questionnaire_assets().'<a class="btn btn-outline-secondary" href="'.e($ctx['return']).'">← '.e(t('Retour')).'</a><h1>'.e($ctx['title']).'</h1><p class="muted">'.e($ctx['label']).'</p><h2>'.e(t('Réponses au formulaire')).'</h2><p class="questionnaire-response-count" role="status"><strong>'.$count.'</strong> '.e(t('réponse(s) reçue(s)')).'</p><div class="questionnaire-toolbar d-flex flex-wrap gap-2 mb-4">';
-    foreach(['pdf'=>'PDF','csv'=>'CSV'] as $format=>$label)echo '<a class="btn btn-outline-secondary" href="'.e(route('form-responses',$ctx['params']+['format'=>$format])).'" download><i class="bi bi-download" aria-hidden="true"></i> '.$label.'</a>';
+    foreach(['pdf'=>'PDF','csv'=>'CSV'] as $format=>$label)echo '<a class="btn btn-outline-secondary" href="'.e(route('form-responses',$ctx['params']+['format'=>$format])).'" download'.($format==='pdf'?' data-pdf-viewer data-pdf-title="'.e(t('Réponses au formulaire').' · '.$ctx['title']).'"':'').'><i class="bi bi-download" aria-hidden="true"></i> '.$label.'</a>';
     echo '</div>';
     if(!$count)echo '<p>'.e(t('Aucune réponse pour le moment.')).'</p>';
     echo '</main></body></html>';exit;

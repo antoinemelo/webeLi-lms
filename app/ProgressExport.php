@@ -146,7 +146,7 @@ function render_progress_export_modal(array $course,array $students): void
     ?>
     <div class="modal fade" id="progress-export-modal" tabindex="-1" aria-labelledby="progress-export-title" aria-hidden="true">
       <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
-        <form method="post" data-progress-export data-count-label="<?=e(t(':count apprenants sélectionnés'))?>" data-single-label="<?=e(t(':count apprenant sélectionné'))?>">
+        <form method="post" data-progress-export data-pdf-export data-pdf-title="<?=e(t('Exporter la progression'))?>" data-count-label="<?=e(t(':count apprenants sélectionnés'))?>" data-single-label="<?=e(t(':count apprenant sélectionné'))?>">
           <?=csrf_field()?><input type="hidden" name="action" value="export_progress"><input type="hidden" name="course_id" value="<?=(int)$course['id']?>">
           <div class="modal-header"><h2 class="modal-title fs-5" id="progress-export-title"><?=e(t('Exporter la progression'))?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?=e(t('Fermer'))?>"></button></div>
           <div class="modal-body">
