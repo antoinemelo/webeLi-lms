@@ -59,7 +59,7 @@ return [
             'id'=>'preparer-qcm-adaptatif', 'title'=>'Préparer un QCM adaptatif',
             'lead'=>'Une question à la fois, choisie selon les réponses précédentes. Le réservoir comprend uniquement les blocs adaptatifs de la page et les QCM tiers que vous y ajoutez.',
             'cards'=>[
-                ['title'=>'1. Écrire le réservoir', 'html'=>'<p>Dans un bloc <strong>Texte Markdown</strong>, collez vos questions. Le bouton <strong>Créer un questionnaire</strong> propose le mode <strong>QCM adaptatif</strong> et un exemple à copier. Le domaine précède la thématique :</p><pre>:::qcm_adap[Finance][Transitoires]
+                ['title'=>'1. Écrire le réservoir', 'html'=>'<p>Dans un bloc <strong>Texte Markdown</strong>, collez vos questions. Le bouton <strong>Créer un questionnaire ou une liste</strong> propose le mode <strong>QCM adaptatif</strong> et un exemple à copier. Le domaine précède la thématique :</p><pre>:::qcm_adap[Finance][Transitoires]
 # Intitulé de la question
 $ Explication facultative
 [2][60][-][0][0]
@@ -67,7 +67,7 @@ $ Explication facultative
 [x] Réponse fausse
 :::</pre><p>La ligne facultative <code>$</code> apparaît en <em>italique</em> dans le corrigé final seulement pour une réponse non entièrement correcte. Rédigez-la avant les choix, en texte simple.</p>'],
                 ['title'=>'2. Lire les cinq paramètres', 'html'=>'<p><code>[2][60][-][0][0]</code> signifie : <strong>niveau 2</strong>, <strong>60 secondes maximum</strong>, temps moyen encore inconnu, aucune présentation contrôlée, aucune réponse juste.</p><p>Vous fixez le niveau (0–3) et le temps maximal. Le système calcule les trois derniers champs : initialisez-les à <code>[-][0][0]</code>. Les cinq champs sont obligatoires.</p>'],
-                ['title'=>'3. Régler et proposer l’activité', 'html'=>'<p>Fixez la <strong>durée estimée du contenu</strong> en minutes : elle limite le test. Enregistrez, puis ouvrez <strong>Créer un questionnaire</strong> et choisissez <strong>QCM adaptatif : réservoir et réglages</strong> dans le menu. Le niveau initial y détermine la première question.</p><p>Dans le parcours : <strong>Consultation simple</strong> pour s’entraîner sans calibrer ; <strong>Exercice contrôlé</strong> pour calibrer sans enregistrer de note ; <strong>Évaluation</strong> pour noter et calibrer, avec une tentative.</p><p>Dans l’<strong>Aperçu apprenant</strong>, choisissez <strong>Commencer le test</strong>. Vous pouvez recommencer librement, sans modifier les résultats ni les statistiques.</p>'],
+                ['title'=>'3. Régler et proposer l’activité', 'html'=>'<p>Fixez la <strong>durée estimée du contenu</strong> en minutes : elle limite le test. Enregistrez, puis ouvrez <strong>Créer un questionnaire ou une liste</strong> et choisissez <strong>QCM adaptatif : réservoir et réglages</strong> dans le menu. Le niveau initial y détermine la première question.</p><p>Dans le parcours : <strong>Consultation simple</strong> pour s’entraîner sans calibrer ; <strong>Exercice contrôlé</strong> pour calibrer sans enregistrer de note ; <strong>Évaluation</strong> pour noter et calibrer, avec une tentative.</p><p>Dans l’<strong>Aperçu apprenant</strong>, choisissez <strong>Commencer le test</strong>. Vous pouvez recommencer librement, sans modifier les résultats ni les statistiques.</p>'],
             ],
             'tip_title'=>'Deux durées différentes', 'tip'=>'Avec un contenu estimé à 10 minutes et des questions limitées à 60 secondes, le test dure au maximum 10 minutes. Il peut finir plus tôt si toutes les questions ont été utilisées. Chaque question ne revient qu’une fois.',
         ],
@@ -116,7 +116,7 @@ $ Explication facultative
             'id'=>'formulaires', 'title'=>'Recueillir des réponses avec un formulaire',
             'lead'=>'Les formulaires conservent les réponses données. Ils ne calculent aucune note et ne modifient pas les statistiques des QCM.',
             'cards'=>[
-                ['title'=>'Choisir le mode', 'html'=>'<p>Dans <strong>Créer un questionnaire</strong>, choisissez <strong>Formulaire nominatif</strong> (<code>:::form_na</code>) ou <strong>Formulaire anonyme</strong> (<code>:::form_xy</code>). Le mode nominatif exige une connexion et reprend automatiquement le nom du compte. Par un lien externe, une personne non connectée doit se connecter avant de répondre. Le mode anonyme ne rattache aucune réponse au compte connecté.</p>'],
+                ['title'=>'Choisir le mode', 'html'=>'<p>Dans <strong>Créer un questionnaire ou une liste</strong>, choisissez <strong>Formulaire nominatif</strong> (<code>:::form_na</code>) ou <strong>Formulaire anonyme</strong> (<code>:::form_xy</code>). Le mode nominatif exige une connexion et reprend automatiquement le nom du compte. Par un lien externe, une personne non connectée doit se connecter avant de répondre. Le mode anonyme ne rattache aucune réponse au compte connecté.</p>'],
                 ['title'=>'Écrire les questions', 'html'=>'<pre>:::form_xy[Votre avis]
 # Quel support préférez-vous ?
 [u]
@@ -180,6 +180,20 @@ $ Explication facultative
                 ['title'=>'Exploiter le détail dans un tableur', 'html'=>'<p>Le CSV contient une ligne par question et envoi : identité, adresse IP, date UTC, origine, formulaire, version, question et réponse. Il utilise UTF-8 et le point-virgule comme séparateur.</p><p>Les tabulations, virgules, points-virgules, guillemets et retours à la ligne contenus dans une réponse restent dans une même cellule. Les textes pouvant être interprétés comme une formule sont protégés. Lors d’un import manuel, choisissez le séparateur <strong>point-virgule</strong>.</p>'],
             ],
             'tip_title'=>'Choisir le bon périmètre', 'tip'=>'Depuis l’éditeur : tous les envois de ce contenu, réservés à son propriétaire. Depuis le parcours : uniquement l’étape choisie, pour son équipe enseignante. Le PDF accepte jusqu’à 500 envois ; utilisez le CSV si ce nombre ou le volume maximal du PDF est dépassé.',
+        ],
+        [
+            'id'=>'listes-de-taches', 'title'=>'Créer une liste de tâches',
+            'lead'=>'Une liste commune dans le contenu, un suivi personnel pour chaque apprenant et chaque étape.',
+            'cards'=>[
+                ['title'=>'Catégories et cases', 'html'=>'<p>Dans <strong>Créer un questionnaire ou une liste</strong>, choisissez <strong>Liste de tâches</strong>, copiez l’exemple dans un bloc Markdown et adaptez-le. Ouvrez avec <code>:::todo</code> et fermez avec <code>:::</code>. Chaque titre commençant par un ou plusieurs <code>#</code> est une catégorie de même niveau.</p><pre>:::todo
+# (m)[50] Équipement [#01.02.2027]{#06.02.2027}
+[ ](m)[10](r)[AM]{anmel} Préparer les skis
+[ ] Préparer le casque
+:::</pre><p>Une tâche commence directement par <code>[ ]</code>, sans tiret. <code>[x]</code> indique une case cochée par défaut.</p>'],
+                ['title'=>'Dates et durée', 'html'=>'<p><code>(#date)</code> indique le début, <code>[#date]</code> le rappel et <code>{#date}</code> le jalon. Une seule des trois dates suffit ; elle peut être donnée dans la catégorie et reprise par ses tâches. Une date propre à la tâche remplace celle de sa catégorie. Formats : <strong>JJ.MM.AAAA, JJ/MM/AAAA ou AAAA-MM-JJ</strong>.</p><p>Placez <code>(m)[50]</code>, <code>(h)[1.5]</code> ou <code>(j)[1]</code> avant le texte. Un jour vaut 24 heures. La durée d’une catégorie est son <strong>total</strong>, jamais une durée attribuée à chacune de ses tâches.</p>'],
+                ['title'=>'Responsable et rappel', 'html'=>'<p><code>(r)[AM]{anmel}</code> affiche AM et relie le rappel à l’identifiant de connexion anmel. Remplacez-le par le compte concerné. Le responsable reçoit une notification dans la cloche du LMS à partir du rappel, s’il a accès à l’étape. Une tâche terminée ne déclenche plus de rappel. Sans identifiant, le libellé reste informatif.</p><p>Les cases sont personnelles. Un contenu partagé ne donne pas accès aux cases d’une autre personne. Les listes n’attribuent aucune note.</p>'],
+            ],
+            'tip_title'=>'Conserver le suivi', 'tip'=>'Modifier les dates, la durée ou le responsable conserve les cases. Renommer une tâche crée une nouvelle case. Pour conserver une organisation stable, placez chaque liste dans son propre bloc Markdown.',
         ],
     ],
 ];

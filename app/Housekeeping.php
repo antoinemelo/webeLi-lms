@@ -4,6 +4,7 @@ require_once __DIR__.'/AdaptiveQcm.php';
 require_once __DIR__.'/AdaptiveQcmMaintenance.php';
 require_once __DIR__.'/StudentEmailLogin.php';
 require_once __DIR__.'/QuestionnaireFormMaintenance.php';
+require_once __DIR__.'/TodoMaintenance.php';
 
 const HOUSEKEEPING_INTERVAL_SECONDS = 300;
 
@@ -39,6 +40,7 @@ function run_housekeeping(PDO $pdo, string $root, bool $force=false, ?int $now=n
         $pdo->commit();$ownsTransaction=false;
         $counts+=adaptive_qcm_housekeeping($pdo,$force);
         $counts+=questionnaire_forms_housekeeping($pdo,$force);
+        $counts+=todo_housekeeping($pdo,$force);
         $report=['completed_at'=>$now,'counts'=>$counts];
         ftruncate($lock,0);rewind($lock);fwrite($lock,(string)$now);fflush($lock);touch($path,$now);
         return true;
@@ -80,6 +82,7 @@ function housekeeping_report_labels(): array
         'verification_tokens'=>'Jetons de validation expirés',
         'student_codes'=>'Codes de connexion expirés',
         'form_responses'=>'Réponses aux formulaires liées à des comptes ou contenus supprimés',
+        'todo_lists'=>'Listes de tâches liées à des comptes ou contenus supprimés',
         'adaptive_runs'=>'Anciennes tentatives adaptatives devenues inutiles',
         'adaptive_references'=>'Réservoirs adaptatifs devenus inutilisés',
     ];

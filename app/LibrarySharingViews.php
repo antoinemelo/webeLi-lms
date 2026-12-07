@@ -132,6 +132,7 @@ function library_share_http(): never
                     foreach(Qcm::sections($block['body']) as $section){
                         if($section['type']==='markdown'){echo Markdown::render($section['source']);continue;}
                         if($section['type']==='form'){echo render_questionnaire_form($section,(int)$block['id'],0,$token);continue;}
+                        if($section['type']==='todo'){echo render_todo_list($section,(int)$block['id'],0,$token);continue;}
                         if(in_array($section['type'],['adaptive','reference'],true)){
                             if(!$adaptiveRendered){
                                 render_adaptive_qcm(['id'=>$share['page_id'],'estimated_minutes'=>$share['estimated_minutes'],'is_evaluation'=>0],$blocks,false,$token);

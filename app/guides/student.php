@@ -76,5 +76,15 @@ return [
             ],
             'tip_title'=>'Sans note', 'tip'=>'Un formulaire et un QCM sont différents : les réponses du formulaire sont conservées et ne deviennent pas une note automatique.',
         ],
+        [
+            'id'=>'listes-de-taches', 'title'=>'Utiliser mes listes de tâches',
+            'lead'=>'Préparer du matériel ou organiser une activité, puis retrouver tes cases sur tes appareils.',
+            'cards'=>[
+                ['title'=>'Cocher et enregistrer', 'html'=>'<p>Les tâches sont réparties en catégories. Coche ce que tu as réalisé, puis clique sur <strong>Enregistrer</strong>. Le message <strong>Liste enregistrée</strong> confirme la sauvegarde. Chaque personne possède ses propres cases, séparément pour chaque étape.</p><p>En cas de problème de réseau, ta saisie reste affichée : réessaie sans quitter la page. La consultation sans connexion ne permet pas d’enregistrer.</p>'],
+                ['title'=>'Comprendre les couleurs', 'html'=>'<ul><li><strong>Orange :</strong> la date de rappel est atteinte et la tâche reste à faire.</li><li><strong>Rouge :</strong> le jalon est dépassé. Ce signal est prioritaire sur le rappel.</li><li><strong>Vert :</strong> tu as coché la tâche. Les dates restent consultables.</li></ul><p>La couleur change au jour indiqué, selon l’heure de Suisse. Un jalon prévu aujourd’hui devient dépassé demain.</p>'],
+                ['title'=>'Durées et responsables', 'html'=>'<p>Les durées sont indiquées en minutes, heures ou jours. La durée affichée avec une catégorie concerne l’ensemble de ses tâches. Le nom court d’un responsable peut apparaître à côté d’une tâche.</p><p>Si ton compte est désigné comme responsable et que tu as accès à l’étape, la cloche du LMS affiche le rappel à partir de la date prévue. Ouvre-le pour retrouver la liste ; il est alors marqué comme lu. Aucun courriel n’est envoyé.</p>'],
+            ],
+            'tip_title'=>'Un suivi personnel, sans note', 'tip'=>'Les paramètres de la liste sont définis par l’enseignant dans le contenu. Tes cases ne modifient pas celles des autres et ne deviennent pas des notes.',
+        ],
     ],
 ];

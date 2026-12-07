@@ -6,6 +6,8 @@ require_once __DIR__.'/QuizAttempts.php';
 require_once __DIR__.'/AdaptiveQcm.php';
 require_once __DIR__.'/QuestionnaireForms.php';
 require_once __DIR__.'/QuestionnaireFormViews.php';
+require_once __DIR__.'/TodoLists.php';
+require_once __DIR__.'/TodoViews.php';
 
 final class Qcm
 {
@@ -16,12 +18,15 @@ final class Qcm
     {
         if(preg_match('/^\s*:::qcm_tiers\b/u',$source))return [['type'=>'reference','source'=>$source,'valid'=>AdaptiveQcm::reference($source)!==null]];
         $lines=explode("\n",str_replace(["\r\n","\r"],"\n",$source));
-        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$formIndex=0;$formTitle='';$mode='classic';$domain='';$theme='';$validHeader=true;$formStart=0;
+        $sections=[];$markdown=[];$quiz=[];$inQuiz=false;$quizIndex=0;$formIndex=0;$todoIndex=0;$formTitle='';$mode='classic';$domain='';$theme='';$validHeader=true;$formStart=0;
         $flushMarkdown=static function()use(&$sections,&$markdown):void{
             $text=trim(implode("\n",$markdown));$markdown=[];
             if($text!=='')$sections[]=['type'=>'markdown','source'=>$text];
         };
         foreach($lines as $lineIndex=>$line){
+            if(!$inQuiz&&preg_match('/^\s*:::todo\s*$/u',$line)){
+                $flushMarkdown();$inQuiz=true;$quiz=[];$mode='todo';$formStart=$lineIndex+1;continue;
+            }
             if(!$inQuiz&&preg_match('/^\s*:::\s*(form_na|form_xy)(?:\[([^\]\r\n]{1,150})\])?\s*$/u',$line,$opening)){
                 $flushMarkdown();$inQuiz=true;$quiz=[];$validHeader=true;$mode=$opening[1];$formTitle=trim($opening[2]??'');$formStart=$lineIndex+1;continue;
             }
@@ -31,6 +36,10 @@ final class Qcm
             }
             if(!$inQuiz&&preg_match('/^\s*:::\s*qcm_(?:adap|adaptatif)\b/iu',$line)){$flushMarkdown();$inQuiz=true;$quiz=[];$mode='adaptive';$validHeader=false;$domain='';$theme='';continue;}
             if($inQuiz&&preg_match('/^\s*:::\s*$/u',$line)){
+                if($mode==='todo'){
+                    $section=TodoLists::section($quiz,$formStart,$todoIndex++,true);
+                    $sections[]=$section;$quiz=[];$inQuiz=false;continue;
+                }
                 $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse(implode("\n",$quiz),$formStart):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
                 $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'domain'=>$domain,'theme'=>$theme,'source'=>$raw,'index'=>$isForm?$formIndex++:$quizIndex++,'valid'=>$validHeader&&$parsed['valid'],'questions'=>$parsed['questions']];
                 if($isForm)$sections[array_key_last($sections)]['errors']=self::formErrors($parsed['errors'],$validHeader,$formStart);
@@ -38,6 +47,7 @@ final class Qcm
             }
             if($inQuiz)$quiz[]=$line;else $markdown[]=$line;
         }
+        if($inQuiz&&$mode==='todo'){$sections[]=TodoLists::section($quiz,$formStart,$todoIndex,false);$inQuiz=false;}
         if($inQuiz){
             $raw=trim(implode("\n",$quiz));$isForm=str_starts_with($mode,'form_');$parsed=$isForm?QuestionnaireForms::parse(implode("\n",$quiz),$formStart):($mode==='adaptive'?AdaptiveQcm::parse($raw):self::parseQuiz($raw));
             $sections[]=['type'=>$isForm?'form':($mode==='adaptive'?'adaptive':'qcm'),'title'=>$isForm?$formTitle:'','mode'=>$mode,'source'=>$raw,'index'=>$isForm?$formIndex:$quizIndex,'valid'=>false,'questions'=>$parsed['questions']];
@@ -72,6 +82,7 @@ final class Qcm
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='todo'){$html[]=render_todo_list($section,$blockId,$itemId);continue;}
             if($section['type']==='form'){$html[]=render_questionnaire_form($section,$blockId,$itemId);continue;}
             if(in_array($section['type'],['adaptive','reference'],true))continue;
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}
@@ -90,6 +101,7 @@ final class Qcm
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='todo'){$html[]=render_todo_static($section);continue;}
             if($section['type']==='form'){$html[]=render_questionnaire_static($section);continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){$html[]='<p>'.e(t('QCM adaptatif : activité à réaliser dans le parcours.')).'</p>';continue;}
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}
@@ -110,6 +122,7 @@ final class Qcm
     {
         $html='';
         foreach(self::sections($source) as $section){
+            if($section['type']==='todo'){if($onlyIndex===null)$html.=render_todo_static($section);continue;}
             if($section['type']==='form'){continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){if($onlyIndex===null)$html.='<p>'.e(t('QCM adaptatif : activité à réaliser dans le parcours.')).'</p>';continue;}
             if($section['type']==='markdown'){if($onlyIndex===null)$html.=Markdown::render($section['source']);continue;}
@@ -136,10 +149,11 @@ final class Qcm
         return $html;
     }
 
-    public static function renderPreview(string $source,bool $isEvaluation=false): string
+    public static function renderPreview(string $source,bool $isEvaluation=false,int $blockId=0,int $itemId=0): string
     {
         $html=[];
         foreach(self::sections($source) as $section){
+            if($section['type']==='todo'){$html[]=render_todo_list($section,$blockId,$itemId,'',$blockId===0);continue;}
             if($section['type']==='form'){$html[]=render_questionnaire_form($section,0,0,'',true);continue;}
             if(in_array($section['type'],['adaptive','reference'],true)){$html[]='<p>'.e(t(empty($section['valid'])?'Réservoir QCM incomplet.':'Réservoir du QCM adaptatif de la page.')).'</p>';continue;}
             if($section['type']==='markdown'){$html[]=Markdown::render($section['source']);continue;}

@@ -31,6 +31,8 @@ register_shutdown_function(static function()use($applicationRoot):void{
 });
 
 if(($_GET['view']??'')==='form-submit')questionnaire_submit_http();
+if(($_GET['view']??'')==='todo-save')todo_save_http();
+if(($_GET['view']??'')==='todo-reminder')todo_reminder_http();
 if(($_GET['view']??'')==='form-responses')questionnaire_results_http();
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['restart_login'])) {

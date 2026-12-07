@@ -21,6 +21,7 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         '# '.t('Question'),'$ '.t('Explication facultative de la réponse attendue.'),'[1][120][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),'[-] '.t('Réponse neutre'),
         '', '# '.t('Autre question'),'[2][60][-][0][0]','[v] '.t('Réponse juste'),'[x] '.t('Réponse fausse'),':::']);
     foreach(['form_na','form_xy'] as $mode)$examples[$mode]=implode("\n",[':::'.$mode.'['.t('Votre avis').']','# '.t('Quel support préférez-vous ?'),'[u]','[-] '.t('Texte'),'[-] '.t('Illustration'),'','# '.t('Quels sujets souhaitez-vous approfondir ?'),'[m]','[-] '.t('La théorie'),'[-] '.t('La pratique'),'','# '.t('Une suggestion ?'),'[p][f]',':::']);
+    $examples['todo']=":::todo\n# (m)[50] ".t('Équipement de ski')." [#01.02.2027]{#06.02.2027}\n[ ](m)[10](r)[AM]{anmel} ".t('Préparer les skis')."\n[ ] ".t('Préparer le casque')."\n\n## ".t('Vêtements')." (#01.02.2027)\n[ ](h)[0.5] ".t('Préparer les vêtements chauds')." {#05.02.2027}\n:::";
     $modes=[
         'qcm'=>t('QCM classique'),
         'qcm_strict'=>t('QCM strict'),
@@ -28,13 +29,14 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
         'qcm_adap'=>t('QCM adaptatif'),
         'form_na'=>t('Formulaire nominatif'),
         'form_xy'=>t('Formulaire anonyme'),
+        'todo'=>t('Liste de tâches'),
     ];
     if(AdaptiveQcm::enabled())$modes['adaptive_settings']=t('QCM adaptatif : réservoir et réglages');
     $collator=class_exists('Collator')?new Collator(locale_code()):null;
     if($collator)$collator->setStrength(Collator::PRIMARY);
     uasort($modes,static fn(string $left,string $right):int=>$collator?$collator->compare($left,$right):strnatcasecmp($left,$right));
     ?><div class="modal-body qcm-authoring-modal" data-qcm-labels="<?=e(json_encode(Qcm::uiLabels(),JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>" data-qcm-examples="<?=e(json_encode($examples,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE))?>">
-      <label class="field" for="qcm-example-mode"><span><?=e(t('Mode du questionnaire'))?></span><select id="qcm-example-mode" data-qcm-example-mode>
+      <label class="field" for="qcm-example-mode"><span><?=e(t('Type d’activité'))?></span><select id="qcm-example-mode" data-qcm-example-mode>
         <?php foreach($modes as $mode=>$label): ?><option value="<?=e($mode)?>" <?=$mode==='qcm'?'selected':''?>><?=e($label)?></option><?php endforeach; ?>
       </select></label>
       <div data-qcm-examples-panel>
@@ -44,6 +46,15 @@ function render_qcm_authoring_help(string $example,int $pageId=0,array $blocks=[
       <p data-qcm-mode-help="qcm_adap" hidden><?=e(t('Une question à la fois, choisie selon les réponses précédentes. Le réservoir reste limité aux questions adaptatives de cette page et aux blocs QCM tiers ajoutés explicitement.'))?></p>
       <pre data-qcm-example><?=e($example)?></pre>
       <button class="button secondary" type="button" data-qcm-copy><?=e(t('Copier l’exemple'))?></button><span role="status" data-qcm-copy-status></span>
+      <div data-todo-help hidden>
+        <p><?=e(t('Entourez la liste par :::todo et :::. Toutes les lignes commençant par #, quel que soit leur nombre, sont des catégories de même niveau. Les tâches commencent par [ ] ou [x], sans tiret.'))?></p>
+        <p><?=e(t('Les dates (#début), [#rappel] et {#jalon} acceptent JJ.MM.AAAA, JJ/MM/AAAA ou AAAA-MM-JJ. Une seule des trois dates suffit. Dans une catégorie, elles sont communes aux tâches ; une date dans la tâche remplace la date correspondante de sa catégorie.'))?></p>
+        <p><?=e(t('Placez (m)[50], (h)[1.5] ou (j)[1] avant le texte pour une durée en minutes, heures ou jours. Un jour vaut 24 heures. Sur une catégorie, la durée concerne son ensemble et n’est pas répétée pour chaque tâche.'))?></p>
+        <p><?=e(t('Après [ ], placez (r)[Libellé]{identifiant de connexion} avant le texte. Le libellé est affiché ; l’identifiant relie le rappel au compte du LMS. Sans identifiant, le libellé reste une indication sans notification.'))?></p>
+        <p><?=e(t('Une tâche non terminée devient orange à la date de rappel et rouge le lendemain du jalon. Le rappel apparaît dans la cloche du responsable s’il a accès à l’étape. Aucun courriel n’est envoyé.'))?></p>
+        <p><?=e(t('Les dates, durées et responsables sont définis dans le contenu. Chaque personne connectée enregistre uniquement ses propres cases, séparément pour chaque étape. Les modifications de dates ou de durée conservent les cases. Renommer une tâche crée une nouvelle case.'))?></p>
+        <p><a href="<?=e(route('user-guide'))?>#listes-de-taches"><?=e(t('Lire le guide des listes de tâches'))?></a></p>
+      </div>
       <div data-form-help hidden>
         <p><?=e(t('Les formulaires conservent les réponses, sans note ni correction. Un envoi est définitif.'))?></p>
         <p><?=e(t('form_na exige une connexion et reprend automatiquement le nom du compte, y compris par un lien externe. form_xy ne rattache pas les réponses au compte et peut être proposé sans connexion en Utilisation externe.'))?></p>
@@ -169,7 +180,7 @@ function render_qcm_class_page(array $user): void
       <div data-qcm-live-content><p><?=e(t('Chargement de la séance…'))?></p></div>
       <p data-qcm-vote-status role="status"></p><div class="qcm-live-controls" data-qcm-live-controls></div>
       <noscript><?=e(t('Activez JavaScript pour participer à la séance.'))?></noscript>
-    </main><script src="assets/qcm-modes.js?v=7"></script></body></html><?php
+    </main><script src="assets/qcm-modes.js?v=8"></script></body></html><?php
 }
 
 function qcm_class_labels(): array

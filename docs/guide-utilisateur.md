@@ -353,7 +353,7 @@ Sur téléphone, tablette en vue étroite et dans l’application installée, le
 
 #### Téléphones et numéros dans les formulaires
 
-Dans **Créer un questionnaire**, les formulaires proposent aussi des nombres contrôlés :
+Dans **Créer un questionnaire ou une liste**, les formulaires proposent aussi des nombres contrôlés :
 
 ```text
 # Choisir un niveau parmi 0, 1, 2 et 3
@@ -399,7 +399,7 @@ Les courriels se saisissent dans un seul champ. `[@]` accepte tous les domaines 
 
 #### Préparer un QCM adaptatif
 
-Dans l’éditeur de page, ouvrez **Créer un questionnaire** (icône de questionnaire près du titre), sélectionnez **QCM adaptatif**, puis **Copier l’exemple**. Collez-le dans un bloc **Texte Markdown** et adaptez les questions. Le modal détaille les paramètres, les durées et le score ; son lien ouvre la page correspondante du guide dans un autre onglet.
+Dans l’éditeur de page, ouvrez **Créer un questionnaire ou une liste** (icône de questionnaire près du titre), sélectionnez **QCM adaptatif**, puis **Copier l’exemple**. Collez-le dans un bloc **Texte Markdown** et adaptez les questions. Le modal détaille les paramètres, les durées et le score ; son lien ouvre la page correspondante du guide dans un autre onglet.
 
 ```text
 :::qcm_adap[Finance et comptabilité][Transitoires]
@@ -414,7 +414,7 @@ $ Explication facultative de la réponse attendue
 Sous chaque question, les **cinq champs obligatoires** indiquent : niveau enseignant (0 à 3), temps maximal en secondes, temps moyen observé, nombre de présentations et de réponses justes en évaluation ou exercice contrôlé. Pour une nouvelle question, utilisez `[-][0][0]` pour les trois derniers champs ; ils sont calculés et actualisés par le système. `[2][60]` seul ne suffit pas. La ligne `$` peut être placée avant ou après les cinq paramètres, toujours avant le premier choix et au maximum une fois par question. L’explication adaptative est affichée uniquement dans le corrigé final, sous le score. Une modification de l’énoncé, d’une proposition ou de sa correction crée une version sans observations, qui repart de l’estimation du niveau enseignant. Modifier le niveau (premier champ), le délai (deuxième champ) ou l’explication conserve les compteurs, les observations et le temps moyen mesuré. Les nouveaux départs utilisent les paramètres corrigés ; une tentative en cours conserve sa copie et ses délais. Le barème d’une évaluation déjà engagée et les notes passées restent inchangés. Les marqueurs `[v]`, `[x]` et `[-]` conservent leur sens habituel.
 
 1. Fixez la **durée estimée du contenu**, en minutes : elle limite l’activité entière, indépendamment du délai propre à chaque question.
-2. Enregistrez la page, puis ouvrez **Créer un questionnaire** et sélectionnez **QCM adaptatif : réservoir et réglages** dans le menu déroulant. Cette entrée regroupe le niveau initial et les statistiques des questions enregistrées. Enregistrer le niveau ne recharge pas la page et conserve la saisie du contenu en cours. Le niveau initial sert à choisir la première question ; les suivantes dépendent des taux de réussite.
+2. Enregistrez la page, puis ouvrez **Créer un questionnaire ou une liste** et sélectionnez **QCM adaptatif : réservoir et réglages** dans le menu déroulant. Cette entrée regroupe le niveau initial et les statistiques des questions enregistrées. Enregistrer le niveau ne recharge pas la page et conserve la saisie du contenu en cours. Le niveau initial sert à choisir la première question ; les suivantes dépendent des taux de réussite.
 3. Ajoutez la page au parcours. Une étape ordinaire propose un **entraînement** renouvelable, sans alimenter les statistiques. Une étape **Exercice contrôlé** actualise les statistiques sans conserver de note ; une étape **Évaluation** conserve le résultat et autorise une tentative par apprenant.
 4. Pour compléter le réservoir, ajoutez explicitement un bloc **QCM tiers** avec le lien de partage d’un collègue de la même installation. Le mode **Contenu partagé** doit être autorisé. Aucun autre contenu n’est recherché automatiquement.
 
@@ -646,3 +646,33 @@ Les apprenants sont classés par **prénom** au départ. Cliquez sur un en-tête
 **Enregistrer** sauvegarde l’ensemble de la page. Pour les évaluations, une note vide retire la note attribuée en conservant le commentaire. Les réponses enseignantes se choisissent directement avec les boutons **Oui / Non** ou **0, 1, 2, 3**. Pour les autoévaluations et les Oui/Non, **Effacer**, sous le commentaire, retire la réponse enseignante et son commentaire. Cliquez ensuite sur **Enregistrer** pour confirmer cet effacement ; la réponse de l’apprenant reste conservée. Pour les évaluations, la case **Dans la moyenne** reste modifiable individuellement. **Fermer** demande confirmation si des changements n’ont pas été enregistrés. Si les résultats, les inscriptions ou les réglages ont changé entre-temps, aucun résultat n’est écrasé et les saisies restent affichées : conservez-les avant de recharger la page.
 
 Le **Bilan / Vue détaillée** présente aussi les encouragements reçus : intitulé, étape, date, points attribués et message. Les points positifs et négatifs sont repris dans le total, pour le parcours et l’apprenant concernés.
+
+
+### Listes de tâches personnelles (`:::todo`)
+
+Dans **Créer un questionnaire ou une liste**, choisissez **Liste de tâches**. Chaque catégorie commence par `#` (ou plusieurs `#`, tous au même niveau). Chaque tâche commence directement par `[ ]` ou `[x]`, **sans tiret**. Placez les paramètres de durée et de responsable avant le texte.
+
+```text
+:::todo
+# (m)[50] Équipement de ski [#01.02.2027]{#06.02.2027}
+[ ](m)[10](r)[AM]{anmel} Préparer les skis
+[ ] Préparer le casque
+
+## Vêtements (#01.02.2027)
+[ ](h)[0.5] Préparer les vêtements chauds {#05.02.2027}
+:::
+```
+
+- **Dates :** `(#date)` = début, `[#date]` = rappel, `{#date}` = jalon. Seuls ces marqueurs avec `#` sont interprétés. Une date au moins, parmi les trois, est obligatoire pour chaque tâche : elle peut venir de sa catégorie. Une date dans la tâche remplace la date correspondante de sa catégorie. Formats acceptés : `JJ.MM.AAAA`, `JJ/MM/AAAA`, `AAAA-MM-JJ`.
+- **Durée :** `(m)[50]`, `(h)[1.5]`, `(j)[1]`. Un jour représente 24 heures. La durée d’une catégorie concerne **son ensemble** ; elle n’est pas attribuée à chacune des tâches. Les durées sont facultatives.
+- **Responsable :** `(r)[Libellé]{identifiant_de_connexion}`. Par exemple, `(r)[AM]{anmel}` affiche AM et désigne le compte anmel. Le nom affiché n’est pas utilisé pour deviner le compte. Sans identifiant, le libellé reste informatif et ne déclenche aucun rappel.
+
+Les tâches non terminées deviennent **orange dès le rappel**, **rouges si le jalon est dépassé** (le lendemain, priorité au rouge). Les tâches cochées deviennent vertes, en conservant leurs dates. Les dates sont évaluées selon le calendrier Europe/Zurich.
+
+Les paramètres sont définis dans le contenu ; chaque personne connectée coche puis **Enregistre** son suivi. Les cases sont séparées par personne et par étape. En utilisation externe, un compte actif est également nécessaire pour sauvegarder ; le suivi est distinct de celui des parcours. Aucune note n’est produite et aucun suivi d’un autre utilisateur n’est exposé.
+
+Le responsable identifié reçoit un rappel dans la **cloche du LMS**, uniquement s’il a accès à l’étape et que sa tâche reste à faire. Le rappel apparaît dès la date prévue, même sans ouverture préalable de la liste. Il est marqué comme lu lorsqu’il est ouvert. Les définitions actuelles sont relues : modification du rappel, suppression de la tâche ou retrait d’accès sont pris en compte. Il n’y a pas d’envoi de courriel ni de notification externe.
+
+La base **`storage/todo.sqlite`** est créée lors du premier enregistrement ou de la première lecture d’un rappel. Elle conserve les cases modifiées et les marqueurs de lecture, pas une copie du contenu par personne ni un historique de chaque clic. Elle est incluse dans les sauvegardes de mise à jour ; la maintenance supprime les données liées aux comptes, étapes ou blocs définitivement supprimés. Les définitions restent dans le Markdown.
+
+Modifier les dates, la durée, le responsable ou l’ordre des tâches distinctes conserve les cases. Modifier le texte d’une tâche crée une nouvelle case. Pour éviter de déplacer l’identité de listes multiples, utilisez **un bloc Markdown par liste**. Des tâches au texte identique restent distinguées par leur ordre d’apparition. Limite : 200 tâches par liste. Les enregistrements concurrents sont détectés ; une erreur réseau permet de réessayer sans enregistrer deux fois.

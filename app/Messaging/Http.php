@@ -34,7 +34,7 @@ function messaging_http_get(string $view): never
     // Read-only polling and exports must not hold up navigation from the same browser.
     if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     try{
-        if($view==='notification-status'){$unread=messaging_unread($user);messaging_json(['count'=>$unread+count(unread_announcements_for_user(db(),(int)$user['id'])),'messages'=>$unread]);}
+        if($view==='notification-status'){$unread=messaging_unread($user);messaging_json(['count'=>$unread+count(unread_announcements_for_user(db(),(int)$user['id']))+count(todo_notifications(db(),(int)$user['id'])),'messages'=>$unread]);}
         if($view==='discussion-data'){
             $id=(string)($_GET['thread']??'');$managed=($_GET['managed']??'')==='1';$thread=messaging_thread($user,$id,false,$managed);$messages=messaging_store()->messages($id,(int)($_GET['before']??0));
             foreach($messages as &$m){$m['html']=messaging_body_html($m['body']);$m['editable']=!$managed&&messaging_authorize($user,$thread,true)&&$m['author_key']===messaging_key($user)&&(int)$m['created_at']>time()-180;$m['date']=messaging_timestamp((int)$m['created_at']);}unset($m);
