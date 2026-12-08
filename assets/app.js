@@ -1120,6 +1120,14 @@ document.querySelector('[data-print-pdf]')?.addEventListener('click', () => {
 });
 
 document.querySelectorAll('.student-access').forEach((section) => {
+  section.querySelectorAll('[data-todo-sharing-info]').forEach(button => {
+    const help = document.getElementById(button.getAttribute('aria-controls'));
+    if (!help) return;
+    button.addEventListener('click', () => {
+      help.hidden = !help.hidden;
+      button.setAttribute('aria-expanded', String(!help.hidden));
+    });
+  });
   const students = section.querySelectorAll('[data-allowed-students]');
   const radios = section.querySelectorAll('input[name="access_mode"]');
   if (!students.length || !radios.length) return;

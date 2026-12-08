@@ -4,11 +4,16 @@
     if (card.dataset.todoReady) return; card.dataset.todoReady = '1';
     const config = JSON.parse(card.dataset.todoConfig), form = card.querySelector('[data-todo-form]');
     const fieldset = form.querySelector('fieldset'), feedback = form.querySelector('[data-todo-feedback]');
-    const retry = form.querySelector('[data-todo-retry]'), toggle = card.querySelector('[data-todo-toggle]');
+    const retry = form.querySelector('[data-todo-retry]'), toggle = card.querySelector('[data-todo-toggle]'), futureToggle = card.querySelector('[data-todo-future-toggle]');
     const rows = [...form.querySelectorAll('[data-todo-task]')], inputs = new Map(rows.map(r => [r.dataset.todoTask, r.querySelector('[data-todo-done]')]));
     const defaults = Object.fromEntries([...inputs].map(([key, input]) => [key, input.checked]));
-    let state = config.state, queue = new Map(), pending = null, saving = false, reading = false, stopped = false, showDone = true;
+    let state = config.state, queue = new Map(), pending = null, saving = false, reading = false, stopped = false, showDone = true, showFuture = true;
     const editable = !fieldset.disabled;
+    const syncToggle = (button, shown, showLabel, hideLabel) => {
+      button.setAttribute('aria-pressed', String(shown));
+      button.title = shown ? hideLabel : showLabel;
+      button.querySelector('i').className = shown ? 'bi bi-eye' : 'bi bi-eye-slash';
+    };
     const sync = () => {
       const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
       let completed = 0;
@@ -16,13 +21,15 @@
         const dates = JSON.parse(row.dataset.taskDates), done = inputs.get(row.dataset.todoTask).checked;
         const overdue = !done && dates.milestone && dates.milestone < today;
         const reminder = !done && !overdue && dates.reminder && dates.reminder <= today;
-        completed += Number(done); row.hidden = !showDone && done;
+        completed += Number(done); row.hidden = (!showDone && done) || (!showFuture && !!dates.start && dates.start > today);
         row.classList.toggle('done', done); row.classList.toggle('overdue', !!overdue); row.classList.toggle('reminder', !!reminder);
       });
       card.querySelector('[data-todo-count]').textContent = `${completed} / ${rows.length}`;
-      toggle.setAttribute('aria-pressed', String(showDone)); toggle.querySelector('span').textContent = showDone ? config.labels.hide : config.labels.show;
+      syncToggle(toggle, showDone, config.labels.show, config.labels.hide);
+      syncToggle(futureToggle, showFuture, config.labels.showFuture, config.labels.hideFuture);
     };
-    toggle.addEventListener('click', () => { showDone = !showDone; sync(); }); sync();
+    toggle.addEventListener('click', () => { showDone = !showDone; sync(); });
+    futureToggle.addEventListener('click', () => { showFuture = !showFuture; sync(); }); sync();
     if (!editable) return;
     const merge = next => {
       if (!next || !Number.isInteger(next.revision) || next.revision < state.revision) return;

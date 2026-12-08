@@ -42,7 +42,7 @@ function render_todo_static(array $section): string
 function render_todo_list(array $section,int $blockId=0,int $itemId=0,string $share='',bool $preview=false): string
 {
     static $assets=false;
-    $html=$assets?'':'<link rel="stylesheet" href="assets/todo.css?v=2"><script src="assets/todo.js?v=2" defer></script>';$assets=true;
+    $html=$assets?'':'<link rel="stylesheet" href="assets/todo.css?v=3"><script src="assets/todo.js?v=3" defer></script>';$assets=true;
     if(!$section['valid'])return $html.todo_errors($section);
     $user=function_exists('actor')?actor():null;$editable=!$preview&&$user;$state=TodoLists::emptyState();
     if($editable){
@@ -51,9 +51,10 @@ function render_todo_list(array $section,int $blockId=0,int $itemId=0,string $sh
         catch(Throwable $e){error_log('liike todo read: '.get_class($e));return $html.'<p class="alert alert-warning">'.e(t('La liste ne peut pas être chargée. Réessayez.')).'</p>';}
     }
     $config=['block'=>$blockId,'index'=>$section['index'],'item'=>$itemId,'share'=>$share,'fingerprint'=>TodoLists::fingerprint($section),'revision'=>$state['revision'],'state'=>$state,'scope'=>$ctx['scope']??'','shared'=>!empty($ctx['shared']),'endpoint'=>route('todo-save'),'readEndpoint'=>route('todo-state'),
-        'labels'=>['saved'=>t('Liste enregistrée.'),'saving'=>t('Enregistrement…'),'dirty'=>t('Modifications non enregistrées.'),'error'=>t('Enregistrement impossible. Votre saisie reste affichée.'),'reminder'=>t('Rappel atteint'),'overdue'=>t('Jalon dépassé'),'show'=>t('Afficher les tâches terminées'),'hide'=>t('Masquer les tâches terminées')]];
+        'labels'=>['saved'=>t('Liste enregistrée.'),'saving'=>t('Enregistrement…'),'dirty'=>t('Modifications non enregistrées.'),'error'=>t('Enregistrement impossible. Votre saisie reste affichée.'),'reminder'=>t('Rappel atteint'),'overdue'=>t('Jalon dépassé'),'show'=>t('Afficher les tâches terminées'),'hide'=>t('Masquer les tâches terminées'),'showFuture'=>t('Afficher les tâches à commencer ultérieurement'),'hideFuture'=>t('Masquer les tâches à commencer ultérieurement')]];
     $html.='<section class="todo-card" id="todo-'.$blockId.'-'.$section['index'].'" data-todo-config="'.e(json_encode($config,JSON_THROW_ON_ERROR)).'"><header><h3>'.e(t('Liste de tâches')).'</h3><span data-todo-count></span></header>';
-    $html.='<button class="todo-toggle" type="button" data-todo-toggle aria-pressed="true"><i class="bi bi-check2-square" aria-hidden="true"></i><span>'.e(t('Masquer les tâches terminées')).'</span></button>';
+    $html.='<div class="todo-filters"><button class="todo-toggle" type="button" data-todo-toggle aria-pressed="true"><i class="bi bi-eye" aria-hidden="true"></i><span>'.e(t('Terminé')).'</span></button>';
+    $html.='<button class="todo-toggle" type="button" data-todo-future-toggle aria-pressed="true"><i class="bi bi-eye" aria-hidden="true"></i><span>'.e(t('Début à une date ultérieure')).'</span></button></div>';
     if($preview||!$user)$html.='<p class="todo-hint">'.e(t($preview?'Aperçu : aucun enregistrement.':'Connectez-vous pour enregistrer votre liste de tâches.')).'</p>';
     if(!$user&&!$preview)$html.='<p><a class="btn btn-outline-secondary" href="'.e(route('login')).'">'.e(t('Se connecter')).'</a></p>';
     $html.='<form data-todo-form>'.($editable?csrf_field():'').'<fieldset'.($editable?'':' disabled').'><div class="todo-tasks">';
