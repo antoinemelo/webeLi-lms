@@ -1060,3 +1060,5 @@ h1{font-size:2.25rem}
 @media(forced-colors:active){.activity-grade-option input{appearance:auto}.activity-grade-option input::before{display:none}.activity-grade-options .activity-grade-option:has(input:checked){border-color:Highlight}.activity-grade-options .activity-grade-option:has(input:focus-visible){outline-color:Highlight}}
 .activity-grade-clear{min-height:2.75rem;padding:.35rem 0;border:0;background:none;color:var(--muted);font-size:.78rem;text-decoration:underline;text-underline-offset:.2em}
 .activity-grade-clear:disabled{opacity:.5;cursor:default}
+
+.todo-sharing-option{margin-top:1rem!important;padding:1rem;border:1px solid #d8d2ec;border-radius:.8rem;background:#f5f2fd}.todo-sharing-option span{display:block}.todo-sharing-option small{display:block;margin-top:.4rem}

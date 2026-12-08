@@ -1120,13 +1120,12 @@ document.querySelector('[data-print-pdf]')?.addEventListener('click', () => {
 });
 
 document.querySelectorAll('.student-access').forEach((section) => {
-  const students = section.querySelector('[data-allowed-students]');
+  const students = section.querySelectorAll('[data-allowed-students]');
   const radios = section.querySelectorAll('input[name="access_mode"]');
-  if (!students || !radios.length) return;
+  if (!students.length || !radios.length) return;
   const syncStudentSelection = () => {
     const restricted = section.querySelector('input[name="access_mode"]:checked')?.value === 'restricted';
-    students.hidden = !restricted;
-    students.querySelectorAll('input').forEach((input) => { input.disabled = !restricted; });
+    students.forEach(group => { group.hidden = !restricted; group.querySelectorAll('input').forEach(input => { input.disabled = !restricted || input.hasAttribute('data-access-owner'); }); });
   };
   radios.forEach((radio) => radio.addEventListener('change', syncStudentSelection));
   syncStudentSelection();

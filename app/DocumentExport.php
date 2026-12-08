@@ -9,7 +9,7 @@ function pathway_page_document_export(PDO $pdo, int $itemId, int $teacherId): ar
 {
     $query=$pdo->prepare('SELECT pi.*,p.reference,p.title,p.summary,p.status,p.estimated_minutes,p.id AS page_id,c.title AS course_title,c.code AS course_code FROM pathway_items pi JOIN pages p ON p.id=pi.page_id JOIN courses c ON c.id=pi.course_id WHERE pi.id=?');
     $query->execute([$itemId]);$item=$query->fetch(PDO::FETCH_ASSOC);
-    if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))throw new TransferException('Étape introuvable.');
+    if(!$item||!teacher_can_access_item($pdo,(int)$item['id'],$teacherId))throw new TransferException('Étape introuvable.');
     $item['position']=pathway_item_display_position($pdo,$itemId)??'–';
 
     $tags=$pdo->prepare('SELECT t.name FROM tags t JOIN page_tags pt ON pt.tag_id=t.id WHERE pt.page_id=? ORDER BY t.name');$tags->execute([$item['page_id']]);

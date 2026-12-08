@@ -14,8 +14,8 @@ function todo_prune(PDO $core,TodoLists $store,bool $force=false): array
             $definitions=[];
             foreach($rows as $row){
                 $cursor=(int)$row['id'];
-                $q=$core->prepare('SELECT 1 FROM users WHERE id=?');$q->execute([$row['user_id']]);$keep=(bool)$q->fetchColumn();
-                if($row['item_id']){$q=$core->prepare('SELECT 1 FROM pathway_items WHERE id=?');$q->execute([$row['item_id']]);$keep=$keep&&(bool)$q->fetchColumn();}
+                $q=$core->prepare('SELECT 1 FROM users WHERE id=?');$q->execute([$row['user_id']]);$keep=(bool)$q->fetchColumn()||((int)$row['user_id']===0&&str_starts_with($row['scope'],'shared:'));
+                if($row['item_id']){$q=$core->prepare('SELECT * FROM pathway_items WHERE id=?');$q->execute([$row['item_id']]);$item=$q->fetch(PDO::FETCH_ASSOC);$keep=$keep&&$item&&$row['scope']===TodoLists::scope($item);}
                 if(!array_key_exists($row['block_id'],$definitions)){
                     $q=$core->prepare("SELECT body FROM page_blocks WHERE id=? AND type='markdown'");$q->execute([$row['block_id']]);$body=$q->fetchColumn();$sections=$body===false?[]:Qcm::sections($body);
                     $definitions[$row['block_id']]=[];

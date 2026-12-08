@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/PathwayEvent.php';
 require_once __DIR__.'/PathwayGroups.php';
+require_once __DIR__.'/TodoProgress.php';
 
 /** Update one library label without resubmitting the page's blocks or settings. */
 function library_update_page_field(PDO $pdo,int $pageId,int $teacherId,string $field,string $value,int $revision): array
@@ -377,6 +378,8 @@ function complete_consultation_step(PDO $pdo, int $studentId, int $itemId): bool
               SELECT 1 FROM pathway_item_students a WHERE a.pathway_item_id=pi.id AND a.student_id=?)))");
     $query->execute([$studentId,$itemId,$studentId]);$enrollmentId=(int)($query->fetchColumn()?:0);
     if($enrollmentId<1||!WorkSubmission::summary($pdo,$studentId,$itemId)['complete'])return false;
+    $q=$pdo->prepare('SELECT * FROM pathway_items WHERE id=?');$q->execute([$itemId]);
+    if(todo_item_complete($pdo,$q->fetch(PDO::FETCH_ASSOC),$studentId)===false){$pdo->prepare('UPDATE progress SET completed_at=NULL WHERE enrollment_id=? AND pathway_item_id=?')->execute([$enrollmentId,$itemId]);return false;}
     $complete=$pdo->prepare("INSERT INTO progress(enrollment_id,pathway_item_id,completed_at,updated_at)
         VALUES(?,?,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
         ON CONFLICT(enrollment_id,pathway_item_id) DO UPDATE SET completed_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP
@@ -464,11 +467,11 @@ function copy_course(PDO $pdo, int $sourceId, int $teacherId, string $title, boo
 
         $items = $pdo->prepare('SELECT * FROM pathway_items WHERE course_id=? ORDER BY position,id');
         $items->execute([$sourceId]);
-        $insertItem = $pdo->prepare('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,self_evaluation_enabled,evaluation_weight,instructions,access_mode,framework_tracking_enabled,event_data,group_id,is_controlled_exercise,self_evaluation_binary) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
+        $insertItem = $pdo->prepare('INSERT INTO pathway_items(course_id,page_id,position,deadline,is_evaluation,self_evaluation_enabled,evaluation_weight,instructions,access_mode,framework_tracking_enabled,event_data,group_id,is_controlled_exercise,self_evaluation_binary,todo_shared) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)');
         $oldItemIds = [];
         $itemMap = [];
-        foreach ($items->fetchAll(PDO::FETCH_ASSOC) as $item) {
-            $insertItem->execute([$newCourseId,$item['page_id'],$item['position'],$resetDeadlines?null:$item['deadline'],!empty($item['event_data'])?0:$item['is_evaluation'],(!empty($item['event_data'])||$item['is_evaluation']||!empty($item['is_controlled_exercise']))?0:($item['self_evaluation_enabled']??1),$item['evaluation_weight']??1,$item['instructions'],$item['access_mode'],$item['framework_tracking_enabled']??1,$item['event_data']??null,$groupMap[(int)($item['group_id']??0)]??null,(int)(!empty($item['is_controlled_exercise'])&&empty($item['event_data'])&&!$item['is_evaluation']),(int)(!empty($item['self_evaluation_binary'])&&!empty($item['self_evaluation_enabled'])&&empty($item['event_data'])&&!$item['is_evaluation']&&empty($item['is_controlled_exercise']))]);
+        foreach (teacher_filter_pathway_items($pdo,$items->fetchAll(PDO::FETCH_ASSOC),$teacherId) as $item) {
+            $insertItem->execute([$newCourseId,$item['page_id'],$item['position'],$resetDeadlines?null:$item['deadline'],!empty($item['event_data'])?0:$item['is_evaluation'],(!empty($item['event_data'])||$item['is_evaluation']||!empty($item['is_controlled_exercise']))?0:($item['self_evaluation_enabled']??1),$item['evaluation_weight']??1,$item['instructions'],$item['access_mode'],$item['framework_tracking_enabled']??1,$item['event_data']??null,$groupMap[(int)($item['group_id']??0)]??null,(int)(!empty($item['is_controlled_exercise'])&&empty($item['event_data'])&&!$item['is_evaluation']),(int)(!empty($item['self_evaluation_binary'])&&!empty($item['self_evaluation_enabled'])&&empty($item['event_data'])&&!$item['is_evaluation']&&empty($item['is_controlled_exercise'])),(int)($item['todo_shared']??0)]);
             $oldItemId = (int)$item['id'];
             if(empty($item['event_data'])&&empty($item['self_evaluation_binary']))$oldItemIds[] = $oldItemId;
             $itemMap[$oldItemId] = (int)$pdo->lastInsertId();
@@ -496,7 +499,7 @@ function remove_pathway_item(PDO $pdo, int $itemId, int $teacherId): ?int
     $query = $pdo->prepare('SELECT course_id FROM pathway_items WHERE id=?');
     $query->execute([$itemId]);
     $courseId = $query->fetchColumn();
-    if ($courseId === false || !teacher_can_access_course($pdo,(int)$courseId,$teacherId)) return null;
+    if ($courseId === false || !teacher_can_access_item($pdo,$itemId,$teacherId)) return null;
 
     $pdo->beginTransaction();
     try {

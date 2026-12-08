@@ -1194,7 +1194,7 @@ function handle_action(string $action): never
     if ($action === 'update_pathway_item' && $user['role'] === 'teacher') {
         $id=(int)$_POST['item_id'];
         $item=one('SELECT * FROM pathway_items WHERE id=?',[$id]);
-        if ($item&&teacher_can_access_course(db(),(int)$item['course_id'],(int)$user['id'])) {
+        if ($item&&teacher_can_access_item(db(),$id,(int)$user['id'])) {
             $deadlineInput=trim((string)($_POST['deadline']??''));$deadline=database_date_from_input($deadlineInput);
             if($deadlineInput!==''&&$deadline===null){flash('Saisissez la date au format jj/mm/aaaa.','error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
             $revision=(int)($_POST['item_revision']??-1);
@@ -1202,12 +1202,16 @@ function handle_action(string $action): never
             $accessChoice=in_array($_POST['access_mode']??'all',['all','restricted','none','none_tracked','none_untracked'],true)?(string)$_POST['access_mode']:'all';
             $accessMode=str_starts_with($accessChoice,'none_')?'none':$accessChoice;
             $frameworkTracking=$accessChoice==='none_untracked'?0:1;
-            $allowedStudents=[];
+            $allowedStudents=[];$allowedTeachers=[];
             if($accessMode==='restricted'){
                 foreach(array_unique(array_map('intval',(array)($_POST['allowed_students']??[]))) as $studentId){
                     if(one("SELECT 1 FROM enrollments e JOIN users u ON u.id=e.student_id WHERE e.course_id=? AND e.student_id=? AND e.status='active' AND u.account_status='active'",[$item['course_id'],$studentId]))$allowedStudents[]=$studentId;
                 }
-                if(!$allowedStudents){flash('Sélectionnez au moins un apprenant pour limiter l’accès à cette étape.','error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
+                foreach(array_unique(array_map('intval',(array)($_POST['allowed_teachers']??[]))) as $teacherId){
+                    if(teacher_can_access_course(db(),(int)$item['course_id'],$teacherId))$allowedTeachers[]=$teacherId;
+                }
+                // The course owner remains an authorized person, including teacher-only lists.
+            
             }
             try{[$isEvaluation,$selfEvaluation,$eventData]=pathway_type_settings($_POST,$item);}catch(InvalidArgumentException $exception){flash($exception->getMessage(),'error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
             $controlled=(int)(($_POST['item_type']??'')==='controlled');
@@ -1219,9 +1223,11 @@ function handle_action(string $action): never
             }
             $weight=normalize_evaluation_weight($_POST['evaluation_weight']??1);
             if($isEvaluation&&$weight===null){flash('Choisissez une pondération valide.','error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
-            try{QuizAttempts::transaction(db(),function()use($id,$revision,$deadline,$isEvaluation,$selfEvaluation,$eventData,$controlled,$binary,$typeChanged,$weight,$accessMode,$frameworkTracking,$allowedStudents,$item){
-            $update=db()->prepare("UPDATE pathway_items SET deadline=?,is_evaluation=?,self_evaluation_enabled=?,evaluation_weight=?,instructions=?,access_mode=?,framework_tracking_enabled=?,event_data=?,is_controlled_exercise=?,self_evaluation_binary=?,quiz_revision=quiz_revision+?,revision=revision+1,updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=? AND revision=?");
-            $update->execute([$deadline,$isEvaluation,$selfEvaluation,$isEvaluation?$weight:1,trim((string)$_POST['instructions']),$accessMode,$frameworkTracking,$eventData,$controlled,$binary,(int)$typeChanged,$id,$revision]);
+            $hasTodo=!empty(todo_page_definitions(db(),[(int)$item['page_id']])[(int)$item['page_id']]);
+            $todoShared=(int)($hasTodo&&!empty($_POST['todo_shared']));$todoChanged=$todoShared!==(int)$item['todo_shared'];
+            try{QuizAttempts::transaction(db(),function()use($id,$revision,$deadline,$isEvaluation,$selfEvaluation,$eventData,$controlled,$binary,$typeChanged,$weight,$accessMode,$frameworkTracking,$allowedStudents,$allowedTeachers,$todoShared,$todoChanged,$item){
+            $update=db()->prepare("UPDATE pathway_items SET deadline=?,is_evaluation=?,self_evaluation_enabled=?,evaluation_weight=?,instructions=?,access_mode=?,framework_tracking_enabled=?,event_data=?,is_controlled_exercise=?,self_evaluation_binary=?,quiz_revision=quiz_revision+?,todo_shared=?,todo_generation=todo_generation+?,revision=revision+1,updated_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=? AND revision=?");
+            $update->execute([$deadline,$isEvaluation,$selfEvaluation,$isEvaluation?$weight:1,trim((string)$_POST['instructions']),$accessMode,$frameworkTracking,$eventData,$controlled,$binary,(int)$typeChanged,$todoShared,(int)$todoChanged,$id,$revision]);
             if($update->rowCount()!==1)throw new InvalidArgumentException('Cette étape a été modifiée par un autre enseignant.');
             if($typeChanged)QuizAttempts::clear(db(),$id);
             if($isEvaluation!==(int)$item['is_evaluation'])run("UPDATE progress SET teacher_level=NULL,evaluation_score=NULL,teacher_note='',teacher_validated_at=NULL,updated_at=CURRENT_TIMESTAMP WHERE pathway_item_id=?",[$id]);
@@ -1234,7 +1240,11 @@ function handle_action(string $action): never
             foreach (($binary||$eventData!==null?[]:(array)($_POST['skills']??[])) as $v) run('INSERT INTO item_skills SELECT ?,id FROM course_skills WHERE id=? AND course_id=?',[$id,(int)$v,$item['course_id']]);
             run('DELETE FROM pathway_item_students WHERE pathway_item_id=?',[$id]);
             foreach($allowedStudents as $studentId)run('INSERT INTO pathway_item_students(pathway_item_id,student_id) VALUES(?,?)',[$id,$studentId]);
+            run('DELETE FROM pathway_item_teachers WHERE pathway_item_id=?',[$id]);
+            foreach($allowedTeachers as $teacherId)run('INSERT INTO pathway_item_teachers(pathway_item_id,teacher_id) VALUES(?,?)',[$id,$teacherId]);
+            if($todoChanged)todo_seed_shared(db(),$item,one('SELECT * FROM pathway_items WHERE id=?',[$id]));
             });}catch(InvalidArgumentException $error){flash($error->getMessage(),'error');redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);}
+            todo_refresh_item_progress(db(),$id);
             release_edit_locks(db(),(int)$user['id'],'pathway_item',$id);
             flash('Étape mise à jour.');
             redirect('pathway',['course'=>$item['course_id'],'edit'=>$id]);

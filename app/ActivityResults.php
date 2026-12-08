@@ -13,7 +13,7 @@ function activity_results_data(PDO $pdo,int $itemId,int $teacherId): array
             JOIN users teacher ON teacher.id=? AND teacher.role='teacher' AND teacher.account_status='active'
             WHERE pi.id=? AND (pi.is_evaluation=1 OR pi.self_evaluation_enabled=1)");
         $q->execute([$teacherId,$itemId]);$item=$q->fetch(PDO::FETCH_ASSOC);
-        if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))throw new InvalidArgumentException('Accès interdit.');
+        if(!$item||!teacher_can_access_item($pdo,(int)$item['id'],$teacherId))throw new InvalidArgumentException('Accès interdit.');
         $q=$pdo->prepare("SELECT u.id,u.first_name,u.last_name,u.email,u.class_group,e.id AS enrollment_id,
             pr.completed_at,pr.evaluation_score,COALESCE(pr.evaluation_included,1) AS evaluation_included,
             pr.teacher_validated_at,pr.teacher_note,pr.teacher_level,pr.student_level,pr.student_note,pr.student_validated_at,

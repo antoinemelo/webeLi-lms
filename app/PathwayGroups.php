@@ -131,7 +131,7 @@ function save_pathway_group(PDO $pdo,int $courseId,int $teacherId,string $operat
 function reorder_pathway_item(PDO $pdo,int $itemId,int $targetPosition,int $teacherId,?int $groupId=null,?string $expected=null): array
 {
     $query=$pdo->prepare('SELECT id,course_id FROM pathway_items WHERE id=?');$query->execute([$itemId]);$item=$query->fetch(PDO::FETCH_ASSOC);
-    if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))return ['status'=>'missing','course_id'=>null];
+    if(!$item||!teacher_can_access_item($pdo,(int)$item['id'],$teacherId))return ['status'=>'missing','course_id'=>null];
     $courseId=(int)$item['course_id'];$result=['status'=>'invalid','course_id'=>$courseId];
     if($targetPosition<0||($targetPosition===0&&$groupId===null)||$groupId<0)return $result;
     if(!acquire_edit_lock($pdo,'course_structure',$courseId,$teacherId)['ok'])return ['status'=>'locked','course_id'=>$courseId];

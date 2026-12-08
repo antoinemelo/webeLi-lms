@@ -24,13 +24,33 @@ function teacher_owns_course(PDO $pdo, int $courseId, int $teacherId): bool
     return (bool)$query->fetchColumn();
 }
 
+/** The course owner always retains administration; restricted steps select their coteachers. */
+function teacher_can_access_item(PDO $pdo,int $itemId,int $teacherId): bool
+{
+    $q=$pdo->prepare("SELECT 1 FROM pathway_items pi JOIN courses c ON c.id=pi.course_id
+        WHERE pi.id=? AND (c.teacher_id=? OR (EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?)
+        AND (pi.access_mode<>'restricted' OR EXISTS(SELECT 1 FROM pathway_item_teachers a WHERE a.pathway_item_id=pi.id AND a.teacher_id=?))))");
+    $q->execute([$itemId,$teacherId,$teacherId,$teacherId]);return (bool)$q->fetchColumn();
+}
+
+function teacher_filter_pathway_items(PDO $pdo,array $items,int $teacherId): array
+{
+    $allowed=[];
+    foreach(array_chunk(array_column($items,'id'),400) as $ids){
+        $q=$pdo->prepare("SELECT pi.id FROM pathway_items pi JOIN courses c ON c.id=pi.course_id WHERE pi.id IN (".implode(',',array_fill(0,count($ids),'?')).") AND (c.teacher_id=? OR (EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?) AND (pi.access_mode<>'restricted' OR EXISTS(SELECT 1 FROM pathway_item_teachers a WHERE a.pathway_item_id=pi.id AND a.teacher_id=?))))");
+        $q->execute([...$ids,$teacherId,$teacherId,$teacherId]);foreach($q->fetchAll(PDO::FETCH_COLUMN) as $id)$allowed[(int)$id]=true;
+    }
+    return array_values(array_filter($items,static fn($item)=>isset($allowed[(int)$item['id']])));
+}
+
 function teacher_can_access_page(PDO $pdo, int $pageId, int $teacherId): bool
 {
     $query=$pdo->prepare("SELECT 1 FROM pages p WHERE p.id=? AND (p.owner_id=? OR EXISTS(SELECT 1 FROM page_collaborators pc WHERE pc.page_id=p.id AND pc.teacher_id=?) OR EXISTS(
         SELECT 1 FROM pathway_items pi JOIN courses c ON c.id=pi.course_id
-        WHERE pi.page_id=p.id AND (c.teacher_id=? OR EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?))
+        WHERE pi.page_id=p.id AND (c.teacher_id=? OR (EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?)
+        AND (pi.access_mode<>'restricted' OR EXISTS(SELECT 1 FROM pathway_item_teachers a WHERE a.pathway_item_id=pi.id AND a.teacher_id=?))))
     ))");
-    $query->execute([$pageId,$teacherId,$teacherId,$teacherId,$teacherId]);
+    $query->execute([$pageId,$teacherId,$teacherId,$teacherId,$teacherId,$teacherId]);
     return (bool)$query->fetchColumn();
 }
 
@@ -63,7 +83,7 @@ function lock_target_is_accessible(PDO $pdo, string $type, int $entityId, int $t
         })(),
         'pathway_item' => (function() use($pdo,$entityId,$teacherId): bool {
             $query=$pdo->prepare('SELECT course_id FROM pathway_items WHERE id=?');$query->execute([$entityId]);$courseId=(int)$query->fetchColumn();
-            return $courseId>0 && teacher_can_access_course($pdo,$courseId,$teacherId);
+            return $courseId>0 && teacher_can_access_item($pdo,$entityId,$teacherId);
         })(),
         'course_structure' => teacher_can_access_course($pdo,$entityId,$teacherId),
         default => false,

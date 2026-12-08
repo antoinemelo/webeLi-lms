@@ -557,7 +557,7 @@ CREATE TABLE IF NOT EXISTS qcm_class_votes (
     PRIMARY KEY(session_id,student_id,question_index)
 );
 
-PRAGMA user_version = 42;
+PRAGMA user_version = 43;
 
 CREATE TABLE pwa_logins (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -711,3 +711,12 @@ BEGIN
     DELETE FROM pwa_logins WHERE user_id=NEW.id;
     DELETE FROM student_email_challenges WHERE user_id=NEW.id;
 END;
+
+-- Shared checklist state and teacher participation in restricted steps.
+ALTER TABLE pathway_items ADD COLUMN todo_shared INTEGER NOT NULL DEFAULT 0 CHECK(todo_shared IN (0,1));
+ALTER TABLE pathway_items ADD COLUMN todo_generation INTEGER NOT NULL DEFAULT 0;
+CREATE TABLE pathway_item_teachers (
+    pathway_item_id INTEGER NOT NULL REFERENCES pathway_items(id) ON DELETE CASCADE,
+    teacher_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY(pathway_item_id,teacher_id)
+);

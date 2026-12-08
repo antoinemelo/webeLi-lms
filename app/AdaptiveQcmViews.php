@@ -159,7 +159,7 @@ function adaptive_qcm_reference(): never
 {
     verify_csrf();$user=require_actor();header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store, private');
     $item=one('SELECT id,page_id,course_id,is_evaluation FROM pathway_items WHERE id=?',[(int)($_POST['item_id']??0)]);
-    if(!AdaptiveQcm::enabled()||$user['role']!=='teacher'||!$item||!$item['is_evaluation']||(int)$item['page_id']!==(int)($_POST['page_id']??0)||!teacher_can_access_course(db(),(int)$item['course_id'],(int)$user['id'])||!teacher_can_access_page(db(),(int)$item['page_id'],(int)$user['id'])){
+    if(!AdaptiveQcm::enabled()||$user['role']!=='teacher'||!$item||!$item['is_evaluation']||(int)$item['page_id']!==(int)($_POST['page_id']??0)||!teacher_can_access_item(db(),(int)$item['id'],(int)$user['id'])||!teacher_can_access_page(db(),(int)$item['page_id'],(int)$user['id'])){
         http_response_code(403);echo json_encode(['error'=>t('Accès interdit.')]);exit;
     }
     try{
@@ -178,7 +178,7 @@ function adaptive_qcm_preview_http(array $user): never
         $itemId=(int)($_POST['item_id']??0);$teacherId=(int)$user['id'];
         $q=db()->prepare('SELECT pi.*,p.estimated_minutes FROM pathway_items pi JOIN pages p ON p.id=pi.page_id WHERE pi.id=?');
         $q->execute([$itemId]);$item=$q->fetch(PDO::FETCH_ASSOC);
-        if(!$item||$item['access_mode']==='none'||!teacher_can_access_course(db(),(int)$item['course_id'],$teacherId)){
+        if(!$item||$item['access_mode']==='none'||!teacher_can_access_item(db(),(int)$item['id'],$teacherId)){
             http_response_code(403);echo json_encode(['error'=>t('Cette activité n’est pas accessible.')]);exit;
         }
         $operation=$_POST['operation']??'state';

@@ -4,7 +4,7 @@ declare(strict_types=1);
 /** Personal checklist state. Definitions remain in the page, never copied per learner. */
 final class TodoLists
 {
-    public const SCHEMA_VERSION=1;
+    public const SCHEMA_VERSION=2;
     public const DATES=['start','reminder','milestone'];
 
     public static function date(string $value): ?string
@@ -68,8 +68,9 @@ final class TodoLists
                 if($text===''||mb_strlen($text)>500)$errors[]=['line'=>$number,'message'=>'Une tâche doit comporter de 1 à 500 caractères.'];
                 $identity=preg_replace('/\s+/u',' ',trim($text));$occurrence=$occurrences[$identity]??0;$occurrences[$identity]=$occurrence+1;
                 $key=hash('sha256',$identity."\0".$occurrence);
+                $ownDates=$metadata;
                 foreach(self::DATES as $field)$metadata[$field]??=$categoryDates[$field];
-                $tasks[$key]=['key'=>$key,'text'=>$text,'done'=>strtolower($m[1])==='x','dates'=>$metadata,'duration'=>$duration,'responsible'=>$responsible];
+                $tasks[$key]=['key'=>$key,'text'=>$text,'done'=>strtolower($m[1])==='x','dates'=>$metadata,'own_dates'=>$ownDates,'duration'=>$duration,'responsible'=>$responsible];
                 if(!array_filter($metadata))$errors[]=['line'=>$number,'message'=>'Ajoutez au moins une date (#début), [#rappel] ou {#jalon} à la catégorie ou à cette tâche.'];
                 if($metadata['start']!==null&&$metadata['milestone']!==null&&$metadata['start']>$metadata['milestone'])$errors[]=['line'=>$number,'message'=>'La date de début doit précéder ou correspondre au jalon.'];
                 $parts[]=['type'=>'task','key'=>$key];continue;
@@ -96,6 +97,13 @@ final class TodoLists
         $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
         if($version>self::SCHEMA_VERSION)throw new RuntimeException('Base des tâches plus récente que le programme.');
         if($version===self::SCHEMA_VERSION)return;
+        if($version===1){
+            $db->exec('BEGIN IMMEDIATE');
+            try{
+                if((int)$db->query('PRAGMA user_version')->fetchColumn()===1)$db->exec('ALTER TABLE todo_tasks ADD COLUMN revision INTEGER NOT NULL DEFAULT 0; ALTER TABLE todo_tasks ADD COLUMN mutation_id TEXT; PRAGMA user_version=2');
+                $db->exec('COMMIT');return;
+            }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
+        }
         $db->exec('PRAGMA auto_vacuum=INCREMENTAL; BEGIN IMMEDIATE');
         try{
             $db->exec("CREATE TABLE IF NOT EXISTS todo_lists (
@@ -106,12 +114,12 @@ final class TodoLists
                 CREATE INDEX IF NOT EXISTS todo_lists_block ON todo_lists(block_id);
                 CREATE TABLE IF NOT EXISTS todo_tasks (
                 list_id INTEGER NOT NULL REFERENCES todo_lists(id) ON DELETE CASCADE,task_key TEXT NOT NULL,
-                done INTEGER NOT NULL,
+                done INTEGER NOT NULL,revision INTEGER NOT NULL DEFAULT 0,mutation_id TEXT,
                 PRIMARY KEY(list_id,task_key));
                 CREATE TABLE IF NOT EXISTS todo_reads(token TEXT PRIMARY KEY,user_id INTEGER NOT NULL,block_id INTEGER NOT NULL,item_id INTEGER NOT NULL,read_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
                 CREATE INDEX IF NOT EXISTS todo_reads_user ON todo_reads(user_id);
                 CREATE TABLE IF NOT EXISTS todo_maintenance(name TEXT PRIMARY KEY,value INTEGER NOT NULL);
-                PRAGMA user_version=1; COMMIT");
+                PRAGMA user_version=2; COMMIT");
         }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
     }
 
@@ -139,7 +147,7 @@ final class TodoLists
             if($user['role']==='student')$item=AdaptiveQcm::context($core,$itemId,(int)$user['id']);
             else{
                 $q=$core->prepare('SELECT * FROM pathway_items WHERE id=?');$q->execute([$itemId]);$item=$q->fetch();
-                if(!$item||!teacher_can_access_course($core,(int)$item['course_id'],(int)$user['id']))throw new InvalidArgumentException('Liste de tâches inaccessible.');
+                if(!$item||!teacher_can_access_item($core,$itemId,(int)$user['id']))throw new InvalidArgumentException('Liste de tâches inaccessible.');
             }
             if((int)$item['page_id']!==(int)$block['page_id'])throw new InvalidArgumentException('Liste de tâches inaccessible.');
             $q=$core->prepare('SELECT teacher_id FROM courses WHERE id=? AND archived=0');$q->execute([$item['course_id']]);$teacherId=$q->fetchColumn();
@@ -147,50 +155,50 @@ final class TodoLists
             $sharing=library_page_sharing($core,[(int)$block['page_id']],(int)$teacherId);
             if(!empty($sharing[(int)$block['page_id']]['sharing_stopped']))throw new InvalidArgumentException('Liste de tâches inaccessible.');
         }elseif($user['role']!=='teacher'||!teacher_can_access_page($core,(int)$block['page_id'],(int)$user['id']))throw new InvalidArgumentException('Liste de tâches inaccessible.');
-        foreach(Qcm::sections($block['body']) as $section)if($section['type']==='todo'&&$section['index']===$index&&$section['valid'])return ['user_id'=>(int)$user['id'],'block_id'=>$blockId,'section'=>$section,'item_id'=>$itemId?:null,'course_id'=>(int)($item['course_id']??0),'scope'=>$itemId>0?'item:'.$itemId:($share!==''?'external':'page')];
+        foreach(Qcm::sections($block['body']) as $section)if($section['type']==='todo'&&$section['index']===$index&&$section['valid'])return ['user_id'=>(int)$user['id'],'block_id'=>$blockId,'section'=>$section,'item_id'=>$itemId?:null,'course_id'=>(int)($item['course_id']??0),'generation'=>(int)($item['todo_generation']??0),'shared'=>!empty($item['todo_shared']),'state_user_id'=>!empty($item['todo_shared'])?0:(int)$user['id'],'scope'=>$itemId>0?self::scope($item):($share!==''?'external':'page')];
         throw new InvalidArgumentException('Liste de tâches inaccessible.');
     }
 
-    public static function emptyState(): array{return ['revision'=>0,'tasks'=>[]];}
+    public static function scope(array $item): string
+    {
+        $generation=(int)($item['todo_generation']??0);
+        return (!empty($item['todo_shared'])?'shared:':'item:').$item['id'].($generation>0?':g:'.$generation:'');
+    }
+    public static function emptyState(?array $ctx=null): array{return ['revision'=>0,'tasks'=>!empty($ctx['generation'])?array_fill_keys(array_keys($ctx['section']['tasks']),false):[],'task_revisions'=>[]];}
+    private static function stateUser(array $ctx): int{return (int)($ctx['state_user_id']??$ctx['user_id']);}
     public function state(array $ctx): array
     {
-        $q=$this->db->prepare('SELECT * FROM todo_lists WHERE user_id=? AND block_id=? AND list_key=? AND scope=?');$q->execute([$ctx['user_id'],$ctx['block_id'],$ctx['section']['key'],$ctx['scope']]);$list=$q->fetch();
-        if(!$list)return self::emptyState();
-        $q=$this->db->prepare('SELECT task_key,done FROM todo_tasks WHERE list_id=?');$q->execute([$list['id']]);$tasks=[];
-        foreach($q as $task)if(isset($ctx['section']['tasks'][$task['task_key']]))$tasks[$task['task_key']]=(bool)$task['done'];
-        return ['revision'=>(int)$list['revision'],'tasks'=>$tasks];
+        $q=$this->db->prepare('SELECT * FROM todo_lists WHERE user_id=? AND block_id=? AND list_key=? AND scope=?');$q->execute([self::stateUser($ctx),$ctx['block_id'],$ctx['section']['key'],$ctx['scope']]);$list=$q->fetch();
+        if(!$list)return self::emptyState($ctx);
+        $q=$this->db->prepare('SELECT task_key,done,revision FROM todo_tasks WHERE list_id=?');$q->execute([$list['id']]);$tasks=self::emptyState($ctx)['tasks'];$revisions=[];
+        foreach($q as $task)if(isset($ctx['section']['tasks'][$task['task_key']])){$tasks[$task['task_key']]=(bool)$task['done'];$revisions[$task['task_key']]=(int)$task['revision'];}
+        return ['revision'=>(int)$list['revision'],'tasks'=>$tasks,'task_revisions'=>$revisions];
     }
     public static function validate(array $section,array $input): array
     {
         if(!$section['valid'])throw new InvalidArgumentException('Liste de tâches à corriger.');
-        $tasks=$input['tasks']??[];
-        if(!is_array($tasks)||array_diff(array_keys($tasks),array_keys($section['tasks'])))throw new InvalidArgumentException('Tâches invalides.');
-        $clean=[];
-        foreach($section['tasks'] as $key=>$task){
-            $done=$tasks[$key]??$task['done'];if(!is_bool($done))throw new InvalidArgumentException('Tâches invalides.');
-            $clean[$key]=$done;
-        }
-        return $clean;
+        $tasks=$input['tasks']??null;
+        if(!is_array($tasks)||count($tasks)!==1||array_diff(array_keys($tasks),array_keys($section['tasks']))||!is_bool(reset($tasks)))throw new InvalidArgumentException('Tâches invalides.');
+        return $tasks;
     }
+    /** Atomic single-checkbox changes preserve simultaneous changes to other tasks. */
     public function save(array $ctx,array $input): array
     {
         if(!is_string($input['fingerprint']??null)||!hash_equals(self::fingerprint($ctx['section']),$input['fingerprint']))throw new DomainException('La liste a changé. Rechargez la page avant d’enregistrer.');
-        if(!is_int($input['revision']??null)||$input['revision']<0||!is_string($input['mutation_id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$input['mutation_id']))throw new InvalidArgumentException('Requête invalide.');
-        $clean=self::validate($ctx['section'],$input);$hash=hash('sha256',json_encode($clean,JSON_THROW_ON_ERROR));$db=$this->db;$db->exec('BEGIN IMMEDIATE');
+        $expected=$input['task_revision']??$input['revision']??null;
+        if(!is_int($expected)||$expected<0||!is_string($input['mutation_id']??null)||!preg_match('/^[a-f0-9]{32}$/D',$input['mutation_id']))throw new InvalidArgumentException('Requête invalide.');
+        $clean=self::validate($ctx['section'],$input);$key=array_key_first($clean);$done=$clean[$key];$db=$this->db;$db->exec('BEGIN IMMEDIATE');
         try{
-            $q=$db->prepare('SELECT * FROM todo_lists WHERE user_id=? AND block_id=? AND list_key=? AND scope=?');$q->execute([$ctx['user_id'],$ctx['block_id'],$ctx['section']['key'],$ctx['scope']]);$old=$q->fetch();
-            if($old&&$old['mutation_id']===$input['mutation_id']&&$old['payload_hash']===$hash){$db->exec('COMMIT');return ['revision'=>(int)$old['revision']];}
-            if((int)($old['revision']??0)!==$input['revision'])throw new DomainException('Cette liste a été modifiée sur un autre appareil. Rechargez la page avant d’enregistrer.');
-            $revision=$input['revision']+1;
-            $q=$db->prepare('INSERT INTO todo_lists(user_id,block_id,list_key,scope,item_id,revision,mutation_id,payload_hash) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(user_id,block_id,list_key,scope) DO UPDATE SET revision=excluded.revision,mutation_id=excluded.mutation_id,payload_hash=excluded.payload_hash,updated_at=CURRENT_TIMESTAMP');
-            $q->execute([$ctx['user_id'],$ctx['block_id'],$ctx['section']['key'],$ctx['scope'],$ctx['item_id'],$revision,$input['mutation_id'],$hash]);$id=$old['id']??(int)$db->lastInsertId();
-            $db->prepare('DELETE FROM todo_tasks WHERE list_id=?')->execute([$id]);
-            $insert=$db->prepare('INSERT INTO todo_tasks VALUES(?,?,?)');
-            foreach($clean as $key=>$done){
-                if($done===$ctx['section']['tasks'][$key]['done'])continue;
-                $insert->execute([$id,$key,(int)$done]);
-            }
-            $db->exec('COMMIT');return ['revision'=>$revision];
+            $q=$db->prepare('INSERT OR IGNORE INTO todo_lists(user_id,block_id,list_key,scope,item_id) VALUES(?,?,?,?,?)');
+            $q->execute([self::stateUser($ctx),$ctx['block_id'],$ctx['section']['key'],$ctx['scope'],$ctx['item_id']]);
+            $q=$db->prepare('SELECT id,revision FROM todo_lists WHERE user_id=? AND block_id=? AND list_key=? AND scope=?');$q->execute([self::stateUser($ctx),$ctx['block_id'],$ctx['section']['key'],$ctx['scope']]);$list=$q->fetch();
+            $q=$db->prepare('SELECT * FROM todo_tasks WHERE list_id=? AND task_key=?');$q->execute([$list['id'],$key]);$old=$q->fetch();
+            if($old&&$old['mutation_id']===$input['mutation_id']&&(bool)$old['done']===$done){$state=$this->state($ctx);$db->exec('COMMIT');return $state;}
+            if((int)($old['revision']??0)!==$expected)throw new DomainException('Cette tâche a été modifiée ailleurs. Son état actuel est affiché ; refaites votre choix si nécessaire.');
+            $revision=(int)$list['revision']+1;
+            $db->prepare('INSERT INTO todo_tasks(list_id,task_key,done,revision,mutation_id) VALUES(?,?,?,?,?) ON CONFLICT(list_id,task_key) DO UPDATE SET done=excluded.done,revision=excluded.revision,mutation_id=excluded.mutation_id')->execute([$list['id'],$key,(int)$done,$revision,$input['mutation_id']]);
+            $db->prepare('UPDATE todo_lists SET revision=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')->execute([$revision,$list['id']]);
+            $state=$this->state($ctx);$db->exec('COMMIT');return $state;
         }catch(Throwable $e){$db->exec('ROLLBACK');throw $e;}
     }
 }

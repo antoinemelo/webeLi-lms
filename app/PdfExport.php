@@ -37,7 +37,7 @@ function course_summary_data(PDO $pdo, int $courseId, int $teacherId): array
     $usedSkills=array_values($usedSkills);usort($usedSkills,fn(array $left,array $right):int=>pathway_natural_compare((string)$left['code'],(string)$right['code']));
     $objectives=pathway_objectives($pdo,$courseId);
     $items=$pdo->prepare('SELECT pi.*,p.title,p.estimated_minutes FROM pathway_items pi JOIN pages p ON p.id=pi.page_id WHERE pi.course_id=? ORDER BY pi.position,pi.id');$items->execute([$courseId]);
-    $sections=pathway_group_sections(number_pathway_items_for_display($items->fetchAll(PDO::FETCH_ASSOC)),pathway_groups($pdo,$courseId),true);
+    $sections=pathway_group_sections(number_pathway_items_for_display(teacher_filter_pathway_items($pdo,$items->fetchAll(PDO::FETCH_ASSOC),$teacherId)),pathway_groups($pdo,$courseId),true);
     foreach($sections as &$section)$section['items']=array_values(array_filter($section['items'],static fn(array $item):bool=>(bool)$item['framework_tracking_enabled']));
     unset($section);
     return compact('course','sections','objectives','skillsByItem','usedSkills');
@@ -93,7 +93,7 @@ function pathway_page_pdf_render(PDO $pdo, array $item): string
 function pathway_page_pdf_html(PDO $pdo, int $itemId, int $teacherId): string
 {
     $item=pathway_page_pdf_item($pdo,$itemId);
-    if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))throw new TransferException('Étape introuvable.');
+    if(!$item||!teacher_can_access_item($pdo,(int)$item['id'],$teacherId))throw new TransferException('Étape introuvable.');
     $item['position']=pathway_item_display_position($pdo,$itemId)??'–';
     return pathway_page_pdf_render($pdo,$item);
 }

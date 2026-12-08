@@ -12,6 +12,7 @@ require_once __DIR__ . '/ContentBlockViews.php';
 require_once __DIR__ . '/WorkSubmissionViews.php';
 require_once __DIR__ . '/Qcm.php';
 require_once __DIR__ . '/TodoNotifications.php';
+require_once __DIR__ . '/TodoProgress.php';
 require_once __DIR__ . '/QcmClass.php';
 require_once __DIR__ . '/MailDelivery.php';
 require_once __DIR__ . '/NotificationOutbox.php';
@@ -294,7 +295,7 @@ function render_level_picker(string $name, ?int $selected = null): string
 function request_is_background_poll(): bool
 {
     // Adaptive commands are POSTs: neither answers nor loading should send mail or run purges.
-    if(in_array($_GET['view']??'',['qcm-adaptive','qcm-adaptive-external','adaptive-qcm','adaptive-qcm-external','todo-save'],true))return true;
+    if(in_array($_GET['view']??'',['qcm-adaptive','qcm-adaptive-external','adaptive-qcm','adaptive-qcm-external','todo-save','todo-state'],true))return true;
     if(($_SERVER['REQUEST_METHOD']??'GET')==='GET')return in_array($_GET['view']??'',[
         'session-status','notification-status','discussion-data','qcm-class-state','guest-class-state','library-cards','library-index','course-enrollment-candidates',
     ],true);

@@ -1,58 +1,94 @@
-/* Personal checklist: one explicit save, no polling and no browser persistence. */
+/* Each checkbox is saved independently. No private task state is kept in browser storage. */
 (() => {
   document.querySelectorAll('[data-todo-config]').forEach(card => {
-    if (card.dataset.todoReady) return;
-    card.dataset.todoReady = '1';
+    if (card.dataset.todoReady) return; card.dataset.todoReady = '1';
     const config = JSON.parse(card.dataset.todoConfig), form = card.querySelector('[data-todo-form]');
     const fieldset = form.querySelector('fieldset'), feedback = form.querySelector('[data-todo-feedback]');
-    const rows = [...form.querySelectorAll('[data-todo-task]')];
-    let dirty = false, pending = null, busy = false;
-    const dateLabel = value => value ? value.split('-').reverse().join('.') : '';
-    const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    const retry = form.querySelector('[data-todo-retry]'), toggle = card.querySelector('[data-todo-toggle]');
+    const rows = [...form.querySelectorAll('[data-todo-task]')], inputs = new Map(rows.map(r => [r.dataset.todoTask, r.querySelector('[data-todo-done]')]));
+    const defaults = Object.fromEntries([...inputs].map(([key, input]) => [key, input.checked]));
+    let state = config.state, queue = new Map(), pending = null, saving = false, reading = false, stopped = false, showDone = true;
+    const editable = !fieldset.disabled;
     const sync = () => {
+      const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Zurich', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
       let completed = 0;
-      const currentDate = today();
       rows.forEach(row => {
-        const template = JSON.parse(row.dataset.taskDates), done = row.querySelector('[data-todo-done]').checked;
-        completed += Number(done);
-        const dates = template;
-        const overdue = !done && dates.milestone && dates.milestone < currentDate;
-        const reminder = !done && !overdue && dates.reminder && dates.reminder <= currentDate;
+        const dates = JSON.parse(row.dataset.taskDates), done = inputs.get(row.dataset.todoTask).checked;
+        const overdue = !done && dates.milestone && dates.milestone < today;
+        const reminder = !done && !overdue && dates.reminder && dates.reminder <= today;
+        completed += Number(done); row.hidden = !showDone && done;
         row.classList.toggle('done', done); row.classList.toggle('overdue', !!overdue); row.classList.toggle('reminder', !!reminder);
-        row.querySelector('[data-todo-date-status]').textContent = done ? config.labels.done
-          : overdue ? `${config.labels.overdue} · ${dateLabel(dates.milestone)}`
-          : reminder ? `${config.labels.reminder} · ${dateLabel(dates.reminder)}`
-          : dateLabel(dates.milestone || dates.reminder || dates.start);
       });
       card.querySelector('[data-todo-count]').textContent = `${completed} / ${rows.length}`;
+      toggle.setAttribute('aria-pressed', String(showDone)); toggle.querySelector('span').textContent = showDone ? config.labels.hide : config.labels.show;
     };
-    sync();
-    if (fieldset.disabled) return;
-    form.addEventListener('input', event => {
-      dirty = true; pending = null; feedback.textContent = config.labels.dirty; feedback.classList.remove('error'); sync();
-    });
-    form.addEventListener('submit', async event => {
-      event.preventDefault(); if (busy) return;
-      if (!pending) {
-        const tasks = Object.fromEntries(rows.map(row => [row.dataset.todoTask, row.querySelector('[data-todo-done]').checked]));
-        const bytes = crypto.getRandomValues(new Uint8Array(16));
-        pending = { block: config.block, index: config.index, item: config.item, share: config.share,
-          fingerprint: config.fingerprint, revision: config.revision, mutation_id: [...bytes].map(v => v.toString(16).padStart(2, '0')).join(''), tasks };
-      }
-      busy = true; fieldset.disabled = true;
-      const button = form.querySelector('[type=submit]'); button.disabled = true;
-      feedback.textContent = config.labels.saving; feedback.classList.remove('error');
+    toggle.addEventListener('click', () => { showDone = !showDone; sync(); }); sync();
+    if (!editable) return;
+    const merge = next => {
+      if (!next || !Number.isInteger(next.revision) || next.revision < state.revision) return;
+      state = next;
+      inputs.forEach((input, key) => { if (!queue.has(key)) input.checked = next.tasks[key] ?? defaults[key]; }); sync();
+    };
+    const fail = message => { feedback.textContent = message || config.labels.error; feedback.classList.add('error'); retry.hidden = stopped; };
+    const request = async (url, options = {}) => {
+      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
       try {
-        const body = new FormData(); body.set('token', form.elements.token.value); body.set('payload', JSON.stringify(pending));
-        const response = await fetch(config.endpoint, { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' }, body });
-        const result = await response.json().catch(() => ({}));
-        if (!response.ok || !Number.isInteger(result.revision)) throw new Error(result.error || config.labels.error);
-        config.revision = result.revision; pending = null; dirty = false; feedback.textContent = config.labels.saved;
-      } catch (error) { feedback.textContent = error.message === 'Failed to fetch' ? config.labels.error : (error.message || config.labels.error); feedback.classList.add('error'); }
-      finally { busy = false; fieldset.disabled = false; button.disabled = false; }
+        const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...options, signal: controller.signal });
+        const body = await response.json().catch(() => ({})); return { response, body };
+      } finally { clearTimeout(timer); }
+    };
+    const save = async () => {
+      if (saving || stopped || !queue.size) return;
+      if (!pending) {
+        const [key, done] = queue.entries().next().value;
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        pending = { key, done, payload: { block: config.block, index: config.index, item: config.item, share: config.share, scope: config.scope,
+          fingerprint: config.fingerprint, task_revision: state.task_revisions[key] || 0,
+          mutation_id: [...bytes].map(v => v.toString(16).padStart(2, '0')).join(''), tasks: { [key]: done } } };
+      }
+      saving = true; retry.hidden = true; feedback.textContent = config.labels.saving; feedback.classList.remove('error');
+      let proceed = false;
+      try {
+        const body = new FormData(); body.set('token', form.elements.token.value); body.set('payload', JSON.stringify(pending.payload));
+        const result = await request(config.endpoint, { method: 'POST', headers: { Accept: 'application/json' }, body, keepalive: true });
+        if (!result.response.ok) {
+          if (result.response.status === 409 && result.body.state && !result.body.reload) {
+            if (queue.get(pending.key) === pending.done) queue.delete(pending.key);
+            pending = null; merge(result.body.state); fail(result.body.error); proceed = queue.size > 0; retry.hidden = !queue.size; return;
+          }
+          if (result.body.reload || [400, 401, 403].includes(result.response.status)) { stopped = true; fieldset.disabled = true; }
+          throw new Error(result.body.error || config.labels.error);
+        }
+        if (!Number.isInteger(result.body.revision)) throw new Error(config.labels.error);
+        if (queue.get(pending.key) === pending.done) queue.delete(pending.key);
+        pending = null; merge(result.body); proceed = true;
+        feedback.textContent = config.labels.saved;
+      } catch (error) { fail(['AbortError', 'TypeError'].includes(error.name) ? config.labels.error : error.message); }
+      finally { saving = false; if (proceed && queue.size) void save(); }
+    };
+    form.addEventListener('change', event => {
+      const row = event.target.closest('[data-todo-task]'); if (!row || stopped) return;
+      queue.set(row.dataset.todoTask, event.target.checked); sync(); void save();
     });
-    window.addEventListener('beforeunload', event => { if (dirty) { event.preventDefault(); event.returnValue = ''; } });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+    form.addEventListener('submit', event => { event.preventDefault(); void save(); });
+    const refresh = async () => {
+      if (document.hidden || saving || reading || stopped || !navigator.onLine) return;
+      if (queue.size) { void save(); return; }
+      reading = true;
+      try {
+        const url = new URL(config.readEndpoint, location.href);
+        for (const key of ['block', 'index', 'item', 'share', 'scope', 'fingerprint']) url.searchParams.set(key, config[key]);
+        url.searchParams.set('revision', state.revision);
+        const result = await request(url);
+        if (result.body.reload || [401, 403].includes(result.response.status)) { stopped = true; fieldset.disabled = true; fail(result.body.error); }
+        else if (result.response.ok && !result.body.unchanged) merge(result.body);
+      } catch (_) { /* A later refresh retries; saved state remains visible. */ }
+      finally { reading = false; }
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { sync(); void refresh(); } });
+    window.addEventListener('focus', refresh); window.addEventListener('online', () => { void save(); void refresh(); });
+    window.addEventListener('beforeunload', event => { if (queue.size && !stopped) { event.preventDefault(); event.returnValue = ''; } });
+    if (config.shared) setInterval(refresh, 10000);
     setInterval(() => { if (!document.hidden) sync(); }, 60000);
   });
 })();

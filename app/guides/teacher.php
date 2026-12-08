@@ -183,17 +183,17 @@ $ Explication facultative
         ],
         [
             'id'=>'listes-de-taches', 'title'=>'Créer une liste de tâches',
-            'lead'=>'Une liste commune dans le contenu, un suivi personnel pour chaque apprenant et chaque étape.',
+            'lead'=>'Des cases enregistrées automatiquement, avec un suivi individuel ou partagé dans le parcours.',
             'cards'=>[
                 ['title'=>'Catégories et cases', 'html'=>'<p>Dans <strong>Créer un questionnaire ou une liste</strong>, choisissez <strong>Liste de tâches</strong>, copiez l’exemple dans un bloc Markdown et adaptez-le. Ouvrez avec <code>:::todo</code> et fermez avec <code>:::</code>. Chaque titre commençant par un ou plusieurs <code>#</code> est une catégorie de même niveau.</p><pre>:::todo
 # (m)[50] Équipement [#01.02.2027]{#06.02.2027}
 [ ](m)[10](r)[AM]{anmel} Préparer les skis
 [ ] Préparer le casque
 :::</pre><p>Une tâche commence directement par <code>[ ]</code>, sans tiret. <code>[x]</code> indique une case cochée par défaut.</p>'],
-                ['title'=>'Dates et durée', 'html'=>'<p><code>(#date)</code> indique le début, <code>[#date]</code> le rappel et <code>{#date}</code> le jalon. Une seule des trois dates suffit ; elle peut être donnée dans la catégorie et reprise par ses tâches. Une date propre à la tâche remplace celle de sa catégorie. Formats : <strong>JJ.MM.AAAA, JJ/MM/AAAA ou AAAA-MM-JJ</strong>.</p><p>Placez <code>(m)[50]</code>, <code>(h)[1.5]</code> ou <code>(j)[1]</code> avant le texte. Un jour vaut 24 heures. La durée d’une catégorie est son <strong>total</strong>, jamais une durée attribuée à chacune de ses tâches.</p>'],
-                ['title'=>'Responsable et rappel', 'html'=>'<p><code>(r)[AM]{anmel}</code> affiche AM et relie le rappel à l’identifiant de connexion anmel. Remplacez-le par le compte concerné. Le responsable reçoit une notification dans la cloche du LMS à partir du rappel, s’il a accès à l’étape. Une tâche terminée ne déclenche plus de rappel. Sans identifiant, le libellé reste informatif.</p><p>Les cases sont personnelles. Un contenu partagé ne donne pas accès aux cases d’une autre personne. Les listes n’attribuent aucune note.</p>'],
+                ['title'=>'Dates et durée', 'html'=>'<p><code>(#date)</code> indique le début, <code>[#date]</code> le rappel et <code>{#date}</code> le jalon. Une seule des trois dates suffit ; elle peut être donnée dans la catégorie et reprise par ses tâches. Les dates héritées restent affichées sur la catégorie ; seules les dates spécifiques apparaissent dans la tâche. Formats : <strong>JJ.MM.AAAA, JJ/MM/AAAA ou AAAA-MM-JJ</strong>.</p><p>Placez <code>(m)[50]</code>, <code>(h)[1.5]</code> ou <code>(j)[1]</code> avant le texte. Un jour vaut 24 heures. La durée d’une catégorie est son <strong>total</strong>, jamais une durée attribuée à chacune de ses tâches.</p>'],
+                ['title'=>'Responsable et rappel', 'html'=>'<p><code>(r)[AM]{anmel}</code> affiche AM et relie le rappel à l’identifiant de connexion anmel. Remplacez-le par le compte concerné. Le responsable reçoit une notification dans la cloche du LMS à partir du rappel, s’il a accès à l’étape. Une tâche terminée ne déclenche plus de rappel. Sans identifiant, le libellé reste informatif.</p><p>Les cases s’enregistrent automatiquement. Le bouton sous le titre masque ou affiche les tâches terminées. Une liste incomplète reste en attente dans le parcours, sans note.</p>'],
             ],
-            'tip_title'=>'Conserver le suivi', 'tip'=>'Modifier les dates, la durée ou le responsable conserve les cases. Renommer une tâche crée une nouvelle case. Pour conserver une organisation stable, placez chaque liste dans son propre bloc Markdown.',
+            'tip_title'=>'Partager les cases', 'tip'=>'Dans les réglages de l’étape, sélectionnez les apprenants et coenseignants autorisés, puis activez « Partager le contenu de la liste des tâches ». Toute case cochée par au moins une personne autorisée est reprise dans la liste commune. Désactiver le partage remet toutes les listes individuelles à zéro. Le propriétaire du parcours conserve l’accès.',
         ],
     ],
 ];

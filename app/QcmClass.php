@@ -12,7 +12,7 @@ final class QcmClass
         $query->execute([$itemId]);$item=$query->fetch(PDO::FETCH_ASSOC);
         $teacher=($user['role']??'')==='teacher';
         if(!$item||($user['account_status']??'active')!=='active'
-            ||($teacher?!teacher_can_access_course($pdo,(int)$item['course_id'],(int)$user['id'])
+            ||($teacher?!teacher_can_access_item($pdo,(int)$item['id'],(int)$user['id'])
                 :(($user['role']??'')!=='student'||!item_is_visible_to_student($pdo,$itemId,(int)$user['id'])))){
             throw new DomainException('Cette séance n’est pas accessible.',403);
         }

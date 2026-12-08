@@ -181,7 +181,7 @@ function questionnaire_results_context(PDO $core,int $itemId,int $pageId,array $
     if(($user['role']??'')!=='teacher'||($user['account_status']??'')!=='active')throw new InvalidArgumentException('Accès interdit.');
     if($itemId>0){
         $q=$core->prepare('SELECT pi.*,p.title,c.title AS course_title FROM pathway_items pi JOIN pages p ON p.id=pi.page_id JOIN courses c ON c.id=pi.course_id WHERE pi.id=?');$q->execute([$itemId]);$item=$q->fetch();
-        if(!$item||!teacher_can_access_course($core,(int)$item['course_id'],(int)$user['id']))throw new InvalidArgumentException('Accès interdit.');
+        if(!$item||!teacher_can_access_item($core,(int)$item['id'],(int)$user['id']))throw new InvalidArgumentException('Accès interdit.');
         return ['scope'=>'item:'.$itemId,'label'=>$item['course_title'].' · E-'.(int)$item['position'],'title'=>$item['title'],'page_id'=>(int)$item['page_id'],'return'=>route('pathway',['course'=>$item['course_id']]),'params'=>['item'=>$itemId]];
     }
     $q=$core->prepare('SELECT title FROM pages WHERE id=? AND owner_id=?');$q->execute([$pageId,$user['id']]);$title=$q->fetchColumn();

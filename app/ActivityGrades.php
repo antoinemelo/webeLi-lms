@@ -7,7 +7,7 @@ function activity_grades_state(PDO $pdo,int $itemId,int $teacherId): array
     $q=$pdo->prepare("SELECT pi.*,p.title AS page_title FROM pathway_items pi JOIN pages p ON p.id=pi.page_id JOIN courses c ON c.id=pi.course_id AND c.archived=0
         JOIN users u ON u.id=? AND u.role='teacher' AND u.account_status='active' WHERE pi.id=? AND (pi.is_evaluation=1 OR pi.self_evaluation_enabled=1)");
     $q->execute([$teacherId,$itemId]);$item=$q->fetch(PDO::FETCH_ASSOC);
-    if(!$item||!teacher_can_access_course($pdo,(int)$item['course_id'],$teacherId))throw new InvalidArgumentException('Accès interdit.');
+    if(!$item||!teacher_can_access_item($pdo,(int)$item['id'],$teacherId))throw new InvalidArgumentException('Accès interdit.');
     $q=$pdo->prepare("SELECT e.id AS enrollment_id,u.id AS student_id,u.email,u.language,
         CASE WHEN pi.is_evaluation=1 THEN pr.evaluation_score ELSE pr.teacher_level END AS score,pr.student_level,COALESCE(pr.teacher_note,'') AS note,COALESCE(pr.evaluation_included,1) AS included,
         pr.student_validated_at,pr.teacher_validated_at,pr.completed_at,pr.updated_at,

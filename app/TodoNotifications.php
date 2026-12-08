@@ -21,10 +21,10 @@ function todo_notifications(PDO $core,int $userId,bool $includeRead=false): arra
                 if(!$assigned)continue;
                 try{$ctx=TodoLists::context($core,(int)$row['block_id'],$section['index'],(int)$row['item_id'],'',$recipient);}
                 catch(InvalidArgumentException){continue;}
-                $state=$store?->state($ctx)??TodoLists::emptyState();
+                $state=$store?->state($ctx)??TodoLists::emptyState($ctx);
                 foreach($assigned as $key=>$task){
                     if($state['tasks'][$key]??$task['done'])continue;
-                    $token=hash('sha256',implode(':',[$userId,$row['item_id'],$row['block_id'],$section['key'],$key,$task['dates']['reminder']]));
+                    $token=hash('sha256',implode(':',[$userId,$row['item_id'],$row['block_id'],$section['key'],$key,$task['dates']['reminder'],$ctx['scope']]));
                     if(!$includeRead&&isset($readKeys[$token]))continue;
                     $destination=route($recipient['role']==='teacher'?'teacher-preview-page':'learn',['item'=>$row['item_id']]).'#todo-'.$row['block_id'].'-'.$section['index'];
                     $result[]=['id'=>$token,'block_id'=>(int)$row['block_id'],'item_id'=>(int)$row['item_id'],'course_id'=>$ctx['course_id'],'title'=>t('Rappel').' · '.$task['text'],'course_title'=>$row['course_title'],'href'=>route('todo-reminder',['key'=>$token]),'destination'=>$destination];
