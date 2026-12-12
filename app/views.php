@@ -592,7 +592,7 @@ function view_announcements(array $courses,?array $course): void
 function view_rewards(array $courses,?array $course): void
 {
     if(!$course)return; $r=reward_summary((int)$course['enrollment_id']);
-    render_student_page_heading($courses,$course,'Mon évolution','Mes encouragements',t('Ils saluent la manière d’apprendre. Les compétences restent évaluées séparément.'));
+    render_student_page_heading($courses,$course,'Mon évolution','Encouragements',t('Ils saluent la manière d’apprendre. Les compétences restent évaluées séparément.'));
     ?><section class="reward-hero"><span>✦</span><div><strong><?=$r['total']?></strong><b><?=e(t('points cumulés'))?></b><small><?=e(t(':count encouragements reçus',['count'=>$r['count']]))?></small></div></section><div class="reward-types"><?php foreach($r['types'] as $type): ?><div style="--reward:<?=e($type['color'])?>"><span><?=e($type['icon'])?></span><b><?=e($type['name'])?></b><em><?=$type['points']?> pts</em></div><?php endforeach; ?></div><section><div class="section-title"><h2><?=e(t('Derniers encouragements'))?></h2></div><div class="reward-feed"><?php foreach($r['recent'] as $award): ?><article><span style="--reward:<?=e($award['color'])?>"><?=e($award['icon'])?></span><div><b><?=e($award['name'])?> · <?=format_signed_points((int)$award['points'])?></b><p><?=e($award['message']?:$award['page_title'])?></p><small><?=date_fr($award['awarded_at'],true)?></small></div></article><?php endforeach; ?><?php if(!$r['recent']): ?><div class="empty"><?=e(t('Les encouragements de votre enseignant apparaîtront ici.'))?></div><?php endif; ?></div></section><?php
 }
 
