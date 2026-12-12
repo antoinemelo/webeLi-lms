@@ -34,6 +34,8 @@ class ComposerStaticInitd57aa245a065686b4e90bb0bd9c8b93e
         ),
         'J' => 
         array (
+            'Jose\\Unsecured\\' => 15,
+            'Jose\\Rsa15\\' => 11,
             'Jose\\Component\\' => 15,
         ),
         'G' => 
@@ -68,8 +70,8 @@ class ComposerStaticInitd57aa245a065686b4e90bb0bd9c8b93e
         ),
         'Psr\\Http\\Message\\' => 
         array (
-            0 => __DIR__ . '/..' . '/psr/http-message/src',
-            1 => __DIR__ . '/..' . '/psr/http-factory/src',
+            0 => __DIR__ . '/..' . '/psr/http-factory/src',
+            1 => __DIR__ . '/..' . '/psr/http-message/src',
         ),
         'Psr\\Http\\Client\\' => 
         array (
@@ -82,6 +84,14 @@ class ComposerStaticInitd57aa245a065686b4e90bb0bd9c8b93e
         'Minishlink\\WebPush\\' => 
         array (
             0 => __DIR__ . '/..' . '/minishlink/web-push/src',
+        ),
+        'Jose\\Unsecured\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/web-token/jwt-unsecured',
+        ),
+        'Jose\\Rsa15\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/web-token/jwt-rsa15',
         ),
         'Jose\\Component\\' => 
         array (

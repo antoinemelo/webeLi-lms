@@ -243,8 +243,10 @@ function handle_action(string $action): never
             $token=pwa_cookie_token();$user=pwa_login_user(db(),$token);
             if(!$user){set_pwa_cookie('',time()-3600);http_response_code(401);echo json_encode(['authenticated'=>false]);exit;}
             if($expected>0&&$expected!==(int)$user['id']){http_response_code(409);echo json_encode(['authenticated'=>false]);exit;}
-            session_regenerate_id(true);
-            unset($_SESSION['student_session_token'],$_SESSION['login_teacher_id'],$_SESSION['csrf']);
+            // Keep the old session anonymous: concurrent polls with its cookie must not
+            // create another cookie that would overwrite the newly authenticated session.
+            unset($_SESSION['user_id'],$_SESSION['pwa_session_hash'],$_SESSION['student_session_token'],$_SESSION['login_teacher_id'],$_SESSION['csrf']);
+            session_regenerate_id(false);
             $_SESSION['user_id']=(int)$user['id'];
             $_SESSION['pwa_session_hash']=hash('sha256',$token);
             if($user['role']==='student')$_SESSION['student_pathway_change_window']=begin_student_pathway_change_session(db(),(int)$user['id']);
@@ -623,7 +625,7 @@ function handle_action(string $action): never
     }
     if ($action === 'clear_notification_history' && $user['role'] === 'teacher') {
         if(!teacher_can_clear_notification_history(db(),(int)$user['id'])){
-            flash(t('Seul un enseignant propriétaire d’un parcours peut effacer cet historique.'),'error');
+            flash(t('Accès superadmin refusé.'),'error');
             redirect('outbox');
         }
         $deleted=clear_sent_notification_history(db(),(int)$user['id']);
@@ -1190,6 +1192,24 @@ function handle_action(string $action): never
             flash('Nouvel essai autorisé pour cet apprenant. Les notes et résultats précédents de cette activité ont été supprimés.');
         }catch(InvalidArgumentException $error){flash($error->getMessage(),'error');}
         redirect('student-detail',['enrollment'=>$enrollmentId]);
+    }
+    if ($action === 'feature_pathway_item' && $user['role'] === 'teacher') {
+        $id = (int)($_POST['item_id'] ?? 0);
+        $courseId = (int)($_POST['course_id'] ?? 0);
+        $mode = $_POST['mode'] ?? '';
+        $item = one('SELECT course_id FROM pathway_items WHERE id=?', [$id]);
+        if (!$item || (int)$item['course_id'] !== $courseId || !teacher_can_access_item(db(), $id, (int)$user['id'])) {
+            http_response_code(403);
+            exit(e(t('Accès interdit.')));
+        }
+        if ($mode === 'pin') {
+            run('UPDATE courses SET featured_item_id=? WHERE id=? AND archived=0', [$id, $courseId]);
+        } elseif ($mode === 'unpin') {
+            // A stale tab must not remove the newer choice of a coteacher.
+            run('UPDATE courses SET featured_item_id=NULL WHERE id=? AND featured_item_id=?', [$courseId, $id]);
+        }
+        header('Location: '.route('pathway', ['course'=>$courseId]).'#pathway-item-'.$id, true, 303);
+        exit;
     }
     if ($action === 'update_pathway_item' && $user['role'] === 'teacher') {
         $id=(int)$_POST['item_id'];

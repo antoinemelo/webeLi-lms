@@ -11,7 +11,7 @@ return static function(PDO $pdo): void {
         'pwa_logins'=>['user_id','token_hash','expires_at'],
         'schema_migrations'=>['version','name','checksum','applied_at'],
         'users'=>['email_login_enabled','login_blocked_at','security_revision','messaging_uuid','id','first_name','last_name','email','secondary_email','role','login_code','account_status','is_superadmin','language','managed_by','student_first_login_at'],
-        'courses'=>['messaging_uuid','messaging_enabled','id','reference','title','code','teacher_id','archived'],
+        'courses'=>['featured_item_id','messaging_uuid','messaging_enabled','id','reference','title','code','teacher_id','archived'],
         'pathway_item_teachers'=>['pathway_item_id','teacher_id'],
         'course_teachers'=>['course_id','teacher_id','added_by'],
         'enrollments'=>['id','course_id','student_id','status','archived_at','pathway_changes_seen_at'],

@@ -12,6 +12,8 @@ if (is_file($applicationRoot . '/storage/maintenance.flag')) {
     exit;
 }
 
+// A complete response can be flushed before maintenance on non-FPM hosts too.
+ob_start();
 require_once $applicationRoot . '/app/bootstrap.php';
 require_once $applicationRoot . '/app/actions.php';
 require_once $applicationRoot . '/app/views.php';
@@ -21,13 +23,9 @@ if(in_array($_GET['view']??'',['learn','shared-content'],true))forms_browser_sec
 
 register_shutdown_function(static function()use($applicationRoot):void{
     // Slow notification transports must not hold this browser's session lock.
-    if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
-    if(function_exists('fastcgi_finish_request'))fastcgi_finish_request();
+    app_finish_response();
     if(request_is_background_poll())return;
-    run_housekeeping(db(),$applicationRoot);
-    try{if(!is_file($applicationRoot.'/storage/maintenance.flag')&&messaging_push_config()&&(!is_file($applicationRoot.'/storage/push-cron.heartbeat')||filemtime($applicationRoot.'/storage/push-cron.heartbeat')<time()-120)){messaging_push_batch(5);}}catch(Throwable $e){error_log('liike push: '.$e->getMessage());}
-    if(mail_cron_is_active($applicationRoot))return;
-    try{outbox_send_pending_batch(db(),MAIL_OUTBOX_BATCH_SIZE);}catch(Throwable){}
+    run_http_background_tasks(db(),$applicationRoot);
 });
 
 if(($_GET['view']??'')==='form-submit')questionnaire_submit_http();

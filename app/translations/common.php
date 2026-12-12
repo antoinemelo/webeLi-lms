@@ -5,6 +5,15 @@ declare(strict_types=1);
 // French is the source language. These rows contain only interface copy; user-created
 // course and page content never passes through this catalogue.
 return [
+    'Navigation principale'=>['en'=>'Main navigation','de'=>'Hauptnavigation','it'=>'Navigazione principale','es'=>'Navegación principal'],
+    'Mise en forme'=>['en'=>'Formatting','de'=>'Formatierung','it'=>'Formattazione','es'=>'Formato'],
+    'Liste'=>['en'=>'List','de'=>'Liste','it'=>'Elenco','es'=>'Lista'],
+    'Italique'=>['en'=>'Italic','de'=>'Kursiv','it'=>'Corsivo','es'=>'Cursiva'],
+    'Gras'=>['en'=>'Bold','de'=>'Fett','it'=>'Grassetto','es'=>'Negrita'],
+    'Étapes en avant'=>['en'=>'Highlighted steps','de'=>'Hervorgehobene Schritte','it'=>'Tappe in evidenza','es'=>'Etapas destacadas'],
+    'Retirer de la une'=>['en'=>'Remove from featured','de'=>'Hervorhebung entfernen','it'=>'Rimuovi da In evidenza','es'=>'Dejar de destacar'],
+    'Mettre à la une'=>['en'=>'Feature this step','de'=>'Diesen Schritt hervorheben','it'=>'Metti in evidenza','es'=>'Destacar esta etapa'],
+    'À la une'=>['en'=>'Featured','de'=>'Im Fokus','it'=>'In evidenza','es'=>'Destacado'],
     'Inscrire des apprenants'=>['en'=>'Enrol learners','de'=>'Lernende einschreiben','it'=>'Iscrivere apprendenti','es'=>'Inscribir aprendices'],
     'Rechercher par nom ou groupe'=>['en'=>'Search by name or class group','de'=>'Nach Name oder Klassengruppe suchen','it'=>'Cerca per nome o gruppo classe','es'=>'Buscar por nombre o grupo'],
     'Déjà inscrit au parcours'=>['en'=>'Already enrolled in this course','de'=>'Bereits in diesem Kurs eingeschrieben','it'=>'Già iscritto a questo percorso','es'=>'Ya inscrito en este curso'],
@@ -335,6 +344,7 @@ return [
     'Parcours terminé !'=>['en'=>'Learning path completed!','de'=>'Lernpfad abgeschlossen!','it'=>'Percorso completato!','es'=>'¡Itinerario completado!'],
     'points'=>['en'=>'points','de'=>'Punkte','it'=>'punti','es'=>'puntos'],
     'Mon parcours'=>['en'=>'My learning path','de'=>'Mein Lernpfad','it'=>'Il mio percorso','es'=>'Mi itinerario'],
+    ':done sur 1 étape réalisée'=>['en'=>':done of 1 step completed','de'=>':done von 1 Schritt erledigt','it'=>':done su 1 tappa completata','es'=>':done de 1 etapa completada'],
     ':done sur :total étapes réalisées'=>['en'=>':done of :total steps completed','de'=>':done von :total Schritten erledigt','it'=>':done tappe su :total completate','es'=>':done de :total etapas completadas'],
     'aucune n’est confirmée pour le moment'=>['en'=>'none are confirmed yet','de'=>'noch keine ist bestätigt','it'=>'nessuna è ancora confermata','es'=>'ninguna está confirmada por el momento'],
     ':count confirmée'=>['en'=>':count confirmed','de'=>':count bestätigt','it'=>':count confermata','es'=>':count confirmada'],

@@ -75,6 +75,39 @@
       });
       type.addEventListener('change', () => { lastSource = source.value; });
       file.addEventListener('change', () => { report(); update(); });
+      get('markdown-actions').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-markdown-format]');
+        if (!button || body.disabled || body.readOnly) return;
+        const format = button.dataset.markdownFormat;
+        let start = body.selectionStart, end = body.selectionEnd;
+        let selected = body.value.slice(start, end);
+        let replacement, selectionStart, selectionEnd;
+        if (format === 'heading' || format === 'list') {
+          const prefix = format === 'heading' ? '## ' : '- ';
+          start = body.value.slice(0, start).lastIndexOf('\n') + 1;
+          selected = body.value.slice(start, end);
+          replacement = selected.replace(/^(?!$)/gm, prefix);
+          if (!selected) replacement = prefix;
+          selectionStart = selectionEnd = start + replacement.length;
+        } else if (format === 'link') {
+          replacement = '[' + (selected || button.title) + '](https://)';
+          selectionEnd = start + replacement.length - 1;
+          selectionStart = selectionEnd - 'https://'.length;
+        } else {
+          const marker = format === 'bold' ? '**' : '*';
+          replacement = marker + selected + marker;
+          selectionStart = start + marker.length;
+          selectionEnd = selectionStart + selected.length;
+        }
+        body.focus();
+        body.setSelectionRange(start, end);
+        // Native insertion keeps the browser's Undo history when supported.
+        if (!document.execCommand?.('insertText', false, replacement)) {
+          body.setRangeText(replacement, start, end, 'end');
+          body.dispatchEvent(new Event('input', {bubbles:true}));
+        }
+        body.setSelectionRange(selectionStart, selectionEnd);
+      });
       body.addEventListener('input', () => { report(); hidePreview(); });
       body.addEventListener('change', imagePreview);
       alt.addEventListener('input', () => { const img = preview.querySelector('img'); if (img) img.alt = alt.value; });

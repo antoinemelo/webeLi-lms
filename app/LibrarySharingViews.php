@@ -68,7 +68,7 @@ function render_library_share_modal(array $page,int $courseId=0,string $returnVi
 
 function library_share_page_start(string $title,?string $eyebrow=null): void
 {
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?=e($title)?> · liike</title><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=195"><link rel="stylesheet" href="assets/qcm-modes.css?v=5"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=8"><script src="assets/pdf-viewer.js?v=1" defer></script></head><body data-csrf="<?=e(csrf_token())?>" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>"><main class="container py-4" style="max-width:960px"><p class="eyebrow">liike · <?=e(t($eyebrow??(actor()&&actor()['role']==='teacher'?'Contenu partagé':'Utilisation anonyme')))?></p><?php
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title><?=e($title)?> · liike</title><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"><link rel="stylesheet" href="assets/qcm-modes.css?v=5"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=8"><script src="assets/pdf-viewer.js?v=1" defer></script></head><body data-csrf="<?=e(csrf_token())?>" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>"><main class="container py-4" style="max-width:960px"><p class="eyebrow">liike · <?=e(t($eyebrow??(actor()&&actor()['role']==='teacher'?'Contenu partagé':'Utilisation anonyme')))?></p><?php
 }
 
 function library_share_http(): never
@@ -152,8 +152,8 @@ function library_share_http(): never
                             echo Qcm::renderExternal($block['body'],(int)$block['id'],$post?$_POST:[],(int)$section['index']);
                         }
                     }
-                }elseif($block['type']==='image')echo '<figure><img src="'.e($block['body']).'" alt="'.e($block['image_alt']??$block['caption']).'"><figcaption>'.e($block['caption']).'</figcaption></figure>';
-                elseif($block['type']==='file')echo '<a class="file-card" href="'.e($block['body']).'" download>'.e($block['caption']?:t('Télécharger le fichier')).'</a>';
+                }elseif($block['type']==='image')echo '<figure><img src="'.e(ContentBlock::safeSource($block['body'])).'" alt="'.e($block['image_alt']??$block['caption']).'"><figcaption>'.e($block['caption']).'</figcaption></figure>';
+                elseif($block['type']==='file')echo '<a class="file-card" href="'.e(ContentBlock::safeSource($block['body'])).'" download>'.e($block['caption']?:t('Télécharger le fichier')).'</a>';
                 elseif($block['type']==='submission')echo '<h2>'.e($block['caption']?:t('Travail à rendre')).'</h2>'.Markdown::render($block['body']).'<p class="text-secondary">'.e(t('La remise de travaux nécessite une inscription dans un parcours.')).'</p>';
                 else echo ContentBlock::kind($block)==='media'?ContentBlock::renderMedia($block):Embed::render($block['body'],$block['caption'],$block['embed_height']??null);
                 echo '</section>';

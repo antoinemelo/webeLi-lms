@@ -53,7 +53,8 @@ require_once __DIR__ . '/PdfExport.php';
 require_once __DIR__ . '/DocumentExport.php';
 require_once __DIR__ . '/Housekeeping.php';
 
-session_start();
+require_once __DIR__.'/HttpRuntime.php';
+app_start_session();
 
 const APP_NAME = 'liike';
 const LEVELS = [

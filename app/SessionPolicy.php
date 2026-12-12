@@ -31,11 +31,21 @@ function student_session_is_valid(PDO $pdo, int $studentId, string $token): bool
     if(!preg_match('/^[a-f0-9]{64}$/',$token))return false;
     $query=$pdo->prepare("SELECT student_session_seen_at FROM users WHERE id=? AND role='student' AND account_status='active' AND login_blocked_at IS NULL AND student_session_token_hash=?");
     $query->execute([$studentId,hash('sha256',$token)]);
-    $seen=$query->fetchColumn();
+    $seen=$query->fetchColumn();$query->closeCursor();
     if($seen===false)return false;
     // Validate every request, but write the presence heartbeat at most once a minute.
     $now=time();
-    if((int)$seen<$now-60)$pdo->prepare('UPDATE users SET student_session_seen_at=? WHERE id=? AND student_session_token_hash=? AND COALESCE(student_session_seen_at,0)<?')->execute([$now,$studentId,hash('sha256',$token),$now-60]);
+    if((int)$seen<$now-60){
+        // Presence is best effort; authentication above always checks the current token.
+        // A busy writer must not hold every click for the normal 30-second write timeout.
+        $timeout=(int)$pdo->query('PRAGMA busy_timeout')->fetchColumn();
+        try{
+            $pdo->exec('PRAGMA busy_timeout=0');
+            $pdo->prepare('UPDATE users SET student_session_seen_at=? WHERE id=? AND student_session_token_hash=? AND COALESCE(student_session_seen_at,0)<?')->execute([$now,$studentId,hash('sha256',$token),$now-60]);
+        }catch(PDOException $error){
+            if(!in_array(((int)($error->errorInfo[1]??0))&255,[5,6],true))throw $error;
+        }finally{$pdo->exec('PRAGMA busy_timeout='.$timeout);}
+    }
     return true;
 }
 

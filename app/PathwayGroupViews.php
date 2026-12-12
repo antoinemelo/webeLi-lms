@@ -1,14 +1,16 @@
 <?php
 declare(strict_types=1);
 
-function render_pathway_group_start(array $group,array $items,bool $editable=false,string $token=''): void
+function render_pathway_group_start(array $group,array $items,bool $editable=false,string $token='',bool $defaultOpen=true,bool $showProgress=false): void
 {
     $groupId=(int)$group['id'];$courseId=(int)$group['course_id'];$visible=(bool)($group['is_visible']??1);
     $stateKey=(int)actor()['id'].':'.($editable?'editor':'student').':'.$courseId.':'.$groupId;
-    ?><section id="pathway-group-<?=$groupId?>" class="pathway-group<?=$visible?'':' pathway-group-hidden'?>" data-pathway-group="<?=$groupId?>" data-group-state-key="<?=e($stateKey)?>">
+    $total=count($items);
+    $finished=$showProgress?count(array_filter($items,static fn(array $item):bool=>!empty($item['completed_at']))):0;
+    ?><section id="pathway-group-<?=$groupId?>" class="pathway-group<?=$visible?'':' pathway-group-hidden'?>" data-pathway-group="<?=$groupId?>" data-group-state-key="<?=e($stateKey)?>" data-default-open="<?=$defaultOpen?1:0?>">
       <div class="pathway-group-header d-flex align-items-center gap-2" data-pathway-group-target="<?=$groupId?>" <?=$editable?'data-group-drag-handle tabindex="0"':''?> <?=$editable?'aria-label="'.e(t('Déplacer le regroupement')).'"':''?>>
         <?php if($editable): ?><i class="bi bi-grip-vertical pathway-group-grip" aria-hidden="true"></i><?php endif; ?>
-        <button class="pathway-group-toggle btn d-flex align-items-center gap-2 flex-grow-1 text-start" type="button" data-group-toggle aria-expanded="true" aria-controls="pathway-group-content-<?=$groupId?>"><i class="bi bi-chevron-down pathway-group-chevron" aria-hidden="true"></i><span class="pathway-group-title"><span class="pathway-group-name"><?=e($group['title'])?></span> <span class="badge rounded-pill text-bg-light pathway-group-count"><?=count($items)?></span></span></button>
+        <button class="pathway-group-toggle<?=$defaultOpen?'':' collapsed'?> btn d-flex align-items-center gap-2 flex-grow-1 text-start" type="button" data-group-toggle aria-expanded="<?=$defaultOpen?'true':'false'?>" aria-controls="pathway-group-content-<?=$groupId?>"><i class="bi bi-chevron-down pathway-group-chevron" aria-hidden="true"></i><span class="pathway-group-title"><span class="pathway-group-name"><?=e($group['title'])?></span> <?php if($showProgress): ?><span class="group-progress"><progress value="<?=$finished?>" max="<?=max(1,$total)?>" aria-hidden="true"></progress><span><?=e(t($total===1?':done sur 1 étape réalisée':':done sur :total étapes réalisées',['done'=>$finished,'total'=>$total]))?></span></span><?php else: ?><span class="badge rounded-pill text-bg-light pathway-group-count"><?=count($items)?></span><?php endif; ?></span></button>
         <?php if($editable): ?><div class="pathway-group-actions d-flex align-items-center gap-1" data-group-actions>
           <form method="post" class="pathway-group-visibility-form" data-group-visibility-form><?=csrf_field()?><input type="hidden" name="action" value="save_pathway_group"><input type="hidden" name="operation" value="<?=$visible?'hide':'show'?>"><input type="hidden" name="course_id" value="<?=$courseId?>"><input type="hidden" name="group_id" value="<?=$groupId?>"><input type="hidden" name="structure_token" value="<?=e($token)?>"><button class="btn btn-sm <?=$visible?'btn-light':'btn-outline-secondary'?>" type="submit" aria-label="<?=e(t($visible?'Masquer le regroupement pour les apprenants':'Afficher le regroupement aux apprenants'))?>" title="<?=e(t($visible?'Masquer le regroupement pour les apprenants':'Afficher le regroupement aux apprenants'))?>"><i class="bi <?=$visible?'bi-eye':'bi-eye-slash'?>" aria-hidden="true"></i></button></form>
           <button class="btn btn-sm btn-light" type="button" data-bs-toggle="modal" data-bs-target="#pathway-group-edit-<?=$groupId?>" aria-label="<?=e(t('Renommer le regroupement'))?>" title="<?=e(t('Renommer le regroupement'))?>"><i class="bi bi-pencil" aria-hidden="true"></i></button>
@@ -20,7 +22,7 @@ function render_pathway_group_start(array $group,array $items,bool $editable=fal
         </div><?php endif; ?>
       </div>
       <?php if($editable): ?><form method="post" id="pathway-group-order-<?=$groupId?>" data-group-order-form hidden><?=csrf_field()?><input type="hidden" name="action" value="reorder_pathway_group"><input type="hidden" name="course_id" value="<?=$courseId?>"><input type="hidden" name="group_id" value="<?=$groupId?>"><input type="hidden" name="structure_token" value="<?=e($token)?>"><input type="hidden" name="target" value=""><input type="hidden" name="after" value="0"></form><?php endif; ?>
-      <div id="pathway-group-content-<?=$groupId?>" class="collapse show pathway-group-content"><div class="pathway-group-items">
+      <div id="pathway-group-content-<?=$groupId?>" class="collapse<?=$defaultOpen?' show':''?> pathway-group-content"><div class="pathway-group-items">
       <?php if($editable&&!$items): ?><p class="pathway-group-empty" data-pathway-group-target="<?=$groupId?>"><?=e(t('Glissez des étapes dans ce regroupement.'))?></p><?php endif;
 }
 

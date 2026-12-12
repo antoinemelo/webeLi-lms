@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__.'/ContentBlock.php';
+require_once __DIR__.'/TransferService.php';
 
 function pdf_date_fr(?string $date): string
 {
@@ -60,7 +62,7 @@ function course_pdf_html(PDO $pdo, int $courseId, int $teacherId): string
 function pdf_local_image(string $body): string
 {
     if(!str_starts_with($body,'uploads/')&&!str_starts_with($body,'assets/'))return $body;
-    $path=APR_PUBLIC_ROOT.'/'.ltrim($body,'/');if(!is_file($path)||filesize($path)>10*1024*1024)return $body;
+    $path=ContentBlock::localFile($body,APR_PUBLIC_ROOT);if(!$path||filesize($path)>10*1024*1024)return '';
     $data=file_get_contents($path);if($data===false)return $body;$mime=(string)(mime_content_type($path)?:'application/octet-stream');return 'data:'.$mime.';base64,'.base64_encode($data);
 }
 
@@ -134,12 +136,15 @@ function load_pdf_engine(): void
 
 function render_pdf_bytes(string $html,bool $landscape=false): string
 {
+    if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     load_pdf_engine();
+    require_once __DIR__.'/PdfAssets.php';
     $cache=pdf_application_root().'/storage/pdf-cache';
     if(!is_dir($cache)&&!mkdir($cache,0770,true)&&!is_dir($cache))throw new TransferException('Le cache du moteur PDF ne peut pas être créé.');
     try{
         preg_match('/<title>(.*?)<\/title>/si',$html,$title);
         preg_match('/<body[^>]*>(.*)<\/body>/si',$html,$body);
+        $services=new \Mpdf\Container\SimpleContainer(['assetFetcher'=>new PdfAssets(APR_PUBLIC_ROOT)]);
         $pdf=new \Mpdf\Mpdf([
             'mode'=>'utf-8',
             'format'=>$landscape?'A4-L':'A4',
@@ -149,7 +154,7 @@ function render_pdf_bytes(string $html,bool $landscape=false): string
             'margin_right'=>14,
             'margin_top'=>14,
             'margin_bottom'=>14,
-        ]);
+        ],$services);
         $pdf->SetTitle(strip_tags((string)($title?html_entity_decode($title[1],ENT_QUOTES|ENT_HTML5,'UTF-8'):'liike')));
         $pdf->WriteHTML('body{color:#29273b;font-family:dejavusans;font-size:10pt;line-height:1.45}h1{margin:0 0 5mm;font-size:22pt;color:#29273b}h2{margin:7mm 0 2.5mm;font-size:15pt;color:#29273b}h3{margin:5mm 0 2mm;font-size:12pt}h4{font-size:11pt}h5{font-size:10pt}h6{font-size:9pt}p{margin:1.5mm 0}.muted{color:#706e80}.header{margin-bottom:6mm;padding-bottom:4mm;border-bottom:1mm solid #6757df}.eyebrow{color:#6757df;font-size:8pt;font-weight:bold;letter-spacing:.7pt;text-transform:uppercase}.meta{margin-top:3mm}.pill{display:inline-block;padding:1.3mm 2.3mm;background-color:#ece9ff;font-size:8pt}.meta-separator{padding:0 1.5mm;color:#8b879c;font-weight:bold}.notice{margin:4mm 0;padding:3mm;border-left:1mm solid #6757df;background-color:#f5f3ff}.course-step-number{width:6%;text-align:center;white-space:nowrap}.course-skill-code{display:inline-block;margin-left:2mm;padding:.3mm 1.3mm;background-color:#ece9ff;color:#5344bb;font-size:7pt;font-weight:bold;white-space:nowrap}.course-reference-legend{padding:2mm 2.5mm;border-left:.8mm solid #6757df;background-color:#f5f3ff}.course-reference-legend p{margin:0}.course-objective-legend{margin-bottom:3.5mm}.course-skill-legend{margin-top:4mm}hr.markdown-separator{margin:5mm 0;border:0;border-top:.2mm solid #dcd9e5}.markdown-page-break{height:0;margin:0;border:0;page-break-after:always}table{width:100%;border-collapse:collapse}thead{display:table-header-group}th,td{padding:2.5mm;border:.2mm solid #dcd9e5;text-align:left;vertical-align:top}th{background-color:#ece9ff;font-size:8pt;text-transform:uppercase}tr:nth-child(even){background-color:#fafafd}.markdown-table-wrap{margin:3mm 0}.markdown-table{page-break-inside:auto}.markdown-table-weighted{table-layout:fixed}.markdown-table th,.markdown-table td{overflow-wrap:anywhere}.markdown-table th{font-size:8.5pt;text-transform:none}.markdown-table tr{page-break-inside:avoid}.content{margin:4mm 0;padding:4mm;border:.2mm solid #dedbe7;page-break-inside:avoid}.content-markdown{page-break-inside:auto}.content img{max-width:100%;max-height:175mm}.content blockquote{margin:2mm 0;padding:2mm 3mm;border-left:1mm solid #6757df;background-color:#f5f3ff}.content pre{padding:3mm;background-color:#29273b;color:#fff;white-space:pre-wrap}.content code{font-family:dejavusansmono}.footer{margin-top:7mm;padding-top:3mm;border-top:.2mm solid #ddd;color:#777;font-size:7pt}',\Mpdf\HTMLParserMode::HEADER_CSS);
         $pdfBody=pdf_sanitize_html($body[1]??$html);

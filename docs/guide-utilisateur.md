@@ -101,6 +101,8 @@ La liste « Vue d’ensemble » distingue trois états : à faire, envoyé à l�
 
 Le bouton **Prochaine étape** ouvre en priorité l’étape accessible dont l’échéance, aujourd’hui ou après, est la plus proche, même si elle est déjà réalisée. Les activités du jour sont incluses pendant toute la journée, selon le calendrier suisse. En cas d’égalité, l’ordre du parcours départage les étapes. Sans échéance aujourd’hui ou après, le bouton ouvre la première étape non réalisée ; si tout est terminé, il permet de revoir la dernière étape. Les étapes invisibles, les groupes masqués et les restrictions d’accès restent respectés.
 
+Un enseignant peut aussi épingler une activité **À la une**. Sur téléphone, balayez horizontalement ou utilisez les flèches pour passer de la carte violette à la carte orange. Si les deux cartes désignent la même étape, la carte violette porte aussi la mention **À la une**. Les regroupements des activités mises en avant sont ouverts par défaut. Chaque regroupement indique le nombre d’étapes réalisées.
+
 La carte entière est cliquable. Sa zone violette occupe toute sa largeur et affiche le numéro ou le type d’étape, son titre et la durée prévue ; la description apparaît en dessous. Une étape sans échéance n’affiche aucune mention de date, dans la carte comme dans la vue d’ensemble.
 
 Lorsqu’une étape visible a été ajoutée, déplacée ou modifiée, lorsqu’un type d’acquis a changé à la suite d’une confirmation ou d’une notation enseignante, ou lorsqu’un encouragement a été attribué depuis la connexion précédente, un encadré **Depuis la dernière visite** apparaît avec des liens directs vers les éléments concernés. Les ajouts, les mises à jour, les types d’acquis concernés (compétences, objectifs ou évaluations) et les encouragements y sont distingués, sans révéler le détail des acquis modifiés. L’encadré est propre à chaque apprenant et à chaque parcours, et reste visible pendant toute la session. À la connexion suivante, le repère est réinitialisé : seul l’intervalle entre les deux dernières connexions est conservé, sans journal durable des changements. Aucune liste n’est affichée lors de la toute première connexion.
@@ -255,7 +257,7 @@ La **Bibliothèque** contient toutes les pages, qu’elles soient ou non utilis�
 - zéro ou plusieurs catégories parmi **Démarrage**, **Méthode**, **Activité**, **Évaluation**, **Médias**, **Lecture**, **Exercice** et **QCM** ;
 - une suite ordonnée de blocs **Texte Markdown**, **Image**, **Document**, **Vidéo / audio**, **Intégration externe (iframe)**, **Travail à rendre** ou **QCM tiers**.
 
-Seuls **Image** et **Document** proposent un import de fichier ou une adresse, avec une seule source active à la fois. Image affiche l’image et sa description alternative ; Document propose le téléchargement. La taille maximale dépend des limites PHP, sans dépasser 10 Mo. Le bloc Markdown propose un aperçu et n’accepte pas d’import de fichier.
+Seuls **Image** et **Document** proposent un import de fichier ou une adresse, avec une seule source active à la fois. Image affiche l’image et sa description alternative ; Document propose le téléchargement. La taille maximale dépend des limites PHP, sans dépasser 10 Mo. Dans un bloc Markdown, sélectionnez du texte puis utilisez **Titre**, **Gras**, **Italique**, **Liste** ou **Lien**. Le bouton **Aperçu** affiche le rendu du bloc.
 
 Pour intégrer une vidéo ou un lecteur audio, choisir **Vidéo / audio**, puis coller une adresse HTTP(S) de média ou le code `<iframe …></iframe>` du lecteur. Les liens YouTube de partage (`youtu.be`, `watch`, `shorts`, `live`) sont automatiquement convertis en adresse de lecteur, avec conservation du point de départ. Un code iframe conserve son titre et ses proportions ; un lecteur compact garde sa hauteur. Exception : les anciens codes RTS de 58 pixels sont affichés au format 16:9. Pour une simulation, une carte, une application ou une page externe, choisir **Intégration externe (iframe)** et régler sa hauteur entre 100 et 2 000 pixels. Le titre saisi dans le bloc est prioritaire pour l’accessibilité. Les exports proposent un lien vers le lecteur ou la page externe. Le site externe doit autoriser l’intégration de son contenu.
 
@@ -479,6 +481,8 @@ Le lien est cliquable dans la vue apprenant et dans l’aperçu enseignant. Le P
 L’organisation complète du parcours n’est jamais proposée dans la navigation apprenant.
 
 #### Regrouper les étapes
+
+Dans le menu **⋮** d’une étape, choisissez **Mettre à la une** pour l’épingler dans le parcours. Épingler une deuxième étape remplace la première. **Retirer de la une** enlève la mise en avant. Chaque apprenant voit l’activité épinglée tant qu’il y a accès et jusqu’à sa réalisation ou sa confirmation par l’enseignant.
 
 Sous **＋ Ajouter une page au parcours**, **＋ Ajouter un regroupement** crée un groupe avec un titre (120 caractères maximum). Les regroupements sont facultatifs : un parcours peut conserver toutes ses étapes sans groupe, ou mélanger groupes et étapes libres.
 

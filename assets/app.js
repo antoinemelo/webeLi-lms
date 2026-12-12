@@ -224,9 +224,7 @@ if (sessionGuardEnabled) {
   let sessionCheckedAt = Date.now();
   let sessionCheckPromise = null;
   const approvedForms = new WeakSet();
-  const approvedActions = new WeakSet();
   const pendingForms = new WeakSet();
-  const pendingActions = new WeakSet();
   const sessionIsFresh = () => sessionState === 'valid' && Date.now() - sessionCheckedAt < SESSION_CHECK_FRESHNESS;
   const pendingStatus = document.createElement('div');
   pendingStatus.className = 'session-check-status';
@@ -336,18 +334,6 @@ if (sessionGuardEnabled) {
     })();
     return sessionCheckPromise;
   };
-  const isSensitiveAction = (element) => element?.matches?.(
-    '[data-bs-toggle="modal"],a[href*="view=page-edit"],a[href*="&edit="],a[href*="?edit="]',
-  );
-  const openApprovedModal = (action) => {
-    const selector = action.dataset.bsTarget || action.getAttribute('href');
-    if (!selector?.startsWith('#')) return false;
-    const modal = document.querySelector(selector);
-    if (!modal || !window.bootstrap?.Modal) return false;
-    window.bootstrap.Modal.getOrCreateInstance(modal).show(action);
-    return true;
-  };
-
   recheck.addEventListener('click', async () => {
     recheck.disabled = true;
     status.textContent = ui('session_checking', 'Vérification de la session…');
@@ -363,30 +349,8 @@ if (sessionGuardEnabled) {
     }
     checkSession();
   }, true);
-  document.addEventListener('click', async (event) => {
-    const action = event.target.closest('[data-bs-toggle="modal"],a[href*="view=page-edit"],a[href*="&edit="],a[href*="?edit="]');
-    if (!isSensitiveAction(action)) return;
-    if (approvedActions.has(action)) {
-      approvedActions.delete(action);
-      return;
-    }
-    // Opening a local dialog or following a link needs no extra round trip
-    // while this page's session is fresh. The destination still checks access.
-    if (!sessionCheckPromise && sessionIsFresh()) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (pendingActions.has(action)) return;
-    pendingActions.add(action);
-    const clearPending = markPending(action);
-    try {
-      if (await checkSession()) {
-        clearPending();
-        if (action.matches('[data-bs-toggle="modal"]') && openApprovedModal(action)) return;
-        approvedActions.add(action);
-        action.click();
-      }
-    } finally { clearPending(); pendingActions.delete(action); }
-  }, true);
+  // Links and local dialogs open immediately, even while a background session check runs.
+  // The destination checks authorization; submitting edits still uses the guard below.
   document.addEventListener('submit', async (event) => {
     const form = event.target;
     if (!form.matches?.('form[method="post"]')) return;
@@ -956,13 +920,18 @@ if (pageEditor) {
 }
 
 document.querySelectorAll('[data-group-state-key]').forEach((group) => {
-  const key = `liike:pathway-group:${group.dataset.groupStateKey}`;
+  const defaultOpen = group.dataset.defaultOpen === '1';
+  const key = `liike:pathway-group:${group.dataset.groupStateKey}:${defaultOpen}`;
   const content = group.querySelector('.pathway-group-content');
   const toggle = group.querySelector('.pathway-group-toggle');
   const editing = !!group.querySelector('.item-settings');
   const anchor = window.location.hash && document.getElementById(window.location.hash.slice(1));
-  let open = true;
-  try { open = editing || (anchor && anchor !== group && group.contains(anchor)) || sessionStorage.getItem(key) !== 'closed'; } catch (_) { /* storage optional */ }
+  let open = defaultOpen;
+  try {
+    const saved = sessionStorage.getItem(key);
+    if (saved !== null) open = saved === 'open';
+  } catch (_) { /* Storage is optional. */ }
+  if (editing || (anchor && group.contains(anchor))) open = true;
   content.classList.toggle('show', !!open);
   toggle.classList.toggle('collapsed', !open);
   toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -974,7 +943,15 @@ document.querySelectorAll('[data-group-state-key]').forEach((group) => {
   };
   content.addEventListener('shown.bs.collapse', remember);
   content.addEventListener('hidden.bs.collapse', remember);
-  remember(); // Keep an opening forced by a step anchor when navigating again.
+});
+
+// A link from the learner's evaluations can also change only the fragment.
+window.addEventListener('hashchange', () => {
+  const target = document.getElementById(location.hash.slice(1));
+  const content = target?.closest('.pathway-group-content');
+  if (!content || content.classList.contains('show')) return;
+  content.addEventListener('shown.bs.collapse', () => target.scrollIntoView({block:'nearest'}), {once:true});
+  bootstrap.Collapse.getOrCreateInstance(content, {toggle:false}).show();
 });
 
 const pathwaySortable = document.querySelector('[data-pathway-sortable]');
@@ -1593,3 +1570,21 @@ if (/^#page-share-\d+$/.test(location.hash)) {
   const shareDialog = document.getElementById(location.hash.slice(1));
   if (shareDialog) bootstrap.Modal.getOrCreateInstance(shareDialog).show();
 }
+
+document.querySelectorAll('[data-highlights]').forEach((section) => {
+  const track = section.querySelector('.highlight-track');
+  const buttons = [...section.querySelectorAll('[data-highlight-target]')];
+  buttons.forEach((button, index) => button.addEventListener('click', () => {
+    track.scrollTo({
+      left: index === 0 ? 0 : track.scrollWidth - track.clientWidth,
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  }));
+  const update = () => {
+    buttons[0].disabled = track.scrollLeft <= 2;
+    buttons[1].disabled = track.scrollWidth - track.clientWidth - track.scrollLeft <= 2;
+  };
+  track.addEventListener('scroll', update, {passive:true});
+  if ('ResizeObserver' in window) new ResizeObserver(update).observe(track);
+  update();
+});

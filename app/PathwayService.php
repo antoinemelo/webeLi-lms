@@ -1,6 +1,22 @@
 <?php
 
 declare(strict_types=1);
+
+/** Course ordering is navigation metadata, never a reason to block opening a page. */
+function record_course_access(PDO $pdo,int $userId,array $course,array $courses,int $accessedAt): void
+{
+    $last=(int)($course['last_accessed_at']??0);$latest=0;
+    foreach($courses as $candidate)$latest=max($latest,(int)($candidate['last_accessed_at']??0));
+    if($last===$latest&&$last>=$accessedAt-60000)return;
+    $timeout=(int)$pdo->query('PRAGMA busy_timeout')->fetchColumn();
+    try{
+        $pdo->exec('PRAGMA busy_timeout=0');
+        $pdo->prepare('INSERT INTO course_accesses(user_id,course_id,last_accessed_at) VALUES(?,?,?) ON CONFLICT(user_id,course_id) DO UPDATE SET last_accessed_at=excluded.last_accessed_at WHERE excluded.last_accessed_at>course_accesses.last_accessed_at')
+            ->execute([$userId,$course['id'],$accessedAt]);
+    }catch(PDOException $error){
+        if(!in_array(((int)($error->errorInfo[1]??0))&255,[5,6],true))throw $error;
+    }finally{$pdo->exec('PRAGMA busy_timeout='.$timeout);}
+}
 require_once __DIR__.'/PathwayEvent.php';
 require_once __DIR__.'/PathwayGroups.php';
 require_once __DIR__.'/TodoProgress.php';
@@ -60,7 +76,19 @@ function number_pathway_items_for_display(array $items): array
     return $items;
 }
 
-/** The caller supplies only steps accessible to this pupil, in pathway order. */
+/** Pick a pending highlight only from the steps already visible to this viewer. */
+function visible_featured_item(array $visibleItems, int $featuredId): ?array
+{
+    if (!$featuredId) return null;
+    foreach ($visibleItems as $item) {
+        if ((int)$item['id'] === $featuredId && empty($item['completed_at']) && empty($item['teacher_validated_at'])) {
+            return $item;
+        }
+    }
+    return null;
+}
+
+/** The caller supplies only steps accessible to this learner, in pathway order. */
 function student_next_pathway_item(array $visibleItems,?DateTimeImmutable $now=null): ?array
 {
     $zone=new DateTimeZone('Europe/Zurich');

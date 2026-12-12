@@ -9,6 +9,8 @@ final class AdaptiveQcm
     public const INITIAL_RATES=[80.0,60.0,40.0,20.0];
     public const SCORING_VERSION=3;
     public const SCHEMA_VERSION=8;
+    // Match the main database: a class can queue durable commits on slower shared disks.
+    private const BUSY_TIMEOUT_MS=30000;
     private bool $writing=false;
     private array $poolCache=[];
     public function __construct(public readonly PDO $db,bool $readOnly=false)
@@ -16,11 +18,11 @@ final class AdaptiveQcm
         $db->setAttribute(PDO::ATTR_ERRMODE,PDO::ERRMODE_EXCEPTION);
         $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE,PDO::FETCH_ASSOC);
         if($readOnly){
-            $db->exec('PRAGMA busy_timeout=10000; PRAGMA query_only=ON');
+            $db->exec('PRAGMA busy_timeout='.self::BUSY_TIMEOUT_MS.'; PRAGMA query_only=ON');
             if((int)$db->query('PRAGMA user_version')->fetchColumn()!==self::SCHEMA_VERSION)throw new RuntimeException('Référence adaptative à mettre à jour.');
             return;
         }
-        $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout=10000; PRAGMA secure_delete=ON');
+        $db->exec('PRAGMA foreign_keys=ON; PRAGMA busy_timeout='.self::BUSY_TIMEOUT_MS.'; PRAGMA secure_delete=ON');
         $version=(int)$db->query('PRAGMA user_version')->fetchColumn();
         if($version===self::SCHEMA_VERSION)return;
         if($version>self::SCHEMA_VERSION)throw new RuntimeException('La base QCM adaptatif est plus récente que ce module.');
@@ -154,7 +156,7 @@ final class AdaptiveQcm
         if(!$create&&!is_file($path))return null;
         static $stores=[];
         if(!isset($stores[$path])){
-            $pdo=new PDO('sqlite:'.$path);$pdo->exec('PRAGMA busy_timeout=10000');$lock=null;
+            $pdo=new PDO('sqlite:'.$path);$pdo->exec('PRAGMA busy_timeout='.self::BUSY_TIMEOUT_MS);$lock=null;
             try{
                 if((int)$pdo->query('PRAGMA user_version')->fetchColumn()<self::SCHEMA_VERSION){
                     $lock=fopen($path.'.migration.lock','c');
@@ -604,14 +606,14 @@ final class AdaptiveQcm
     /** All decisions, expiry and statistics are atomic and server-timed. Repeated submissions are harmless. */
     public function advance(string $id,int $studentId,float $now,?int $ordinal=null,?array $selected=null,?callable $clock=null): array
     {
-        // A simple resume while the current question is still open needs no writer lock.
-        if($selected===null){
+        // Resuming or replaying an old answer while the next question is open needs no writer lock.
+        {
             $current=$this->one('SELECT * FROM runs WHERE id=? AND student_id=?',[$id,$studentId]);
             if(!$current)throw new InvalidArgumentException('Séance introuvable.');
             if($current['finished_at']!==null)return $current;
-            $pending=$this->one('SELECT deadline FROM answers WHERE run_id=? AND result IS NULL',[$id]);
+            $pending=$this->one('SELECT ordinal,deadline FROM answers WHERE run_id=? AND result IS NULL',[$id]);
             $observed=$clock?$clock():$now;
-            if($pending&&$observed<(float)$pending['deadline']&&$observed<(float)$current['ends_at'])return $current;
+            if($pending&&($selected===null||$ordinal!==(int)$pending['ordinal'])&&$observed<(float)$pending['deadline']&&$observed<(float)$current['ends_at'])return $current;
         }
         return $this->transaction(function()use($id,$studentId,$now,$ordinal,$selected,$clock){
             $issuedAt=$clock?$clock():$now;

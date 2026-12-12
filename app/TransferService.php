@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 require_once __DIR__.'/PathwayEvent.php';
+require_once __DIR__.'/ContentBlock.php';
 
 final class TransferException extends RuntimeException {}
 
@@ -23,7 +24,7 @@ function export_page_document(PDO $pdo, int $pageId, int $teacherId, ?string $pu
     $tags=$pdo->prepare('SELECT t.name,t.color FROM tags t JOIN page_tags pt ON pt.tag_id=t.id WHERE pt.page_id=? ORDER BY t.name'); $tags->execute([$pageId]);
     $objectives=$pdo->prepare('SELECT title,description,position FROM page_objectives WHERE page_id=? ORDER BY position,id'); $objectives->execute([$pageId]);
     $exportedBlocks=$blocks->fetchAll(PDO::FETCH_ASSOC);
-    if($publicRoot){foreach($exportedBlocks as &$block){$body=(string)$block['body'];if(in_array($block['type'],['image','file'],true)&&str_starts_with($body,'uploads/')){$path=rtrim($publicRoot,'/').'/'.ltrim($body,'/');if(is_file($path)&&filesize($path)!==false&&filesize($path)<=10*1024*1024){$data=file_get_contents($path);if($data!==false)$block['embedded_file']=['filename'=>basename($path),'mime'=>(string)(mime_content_type($path)?:'application/octet-stream'),'data_base64'=>base64_encode($data)];}}}unset($block);}
+    if($publicRoot){foreach($exportedBlocks as &$block){$body=(string)$block['body'];if(in_array($block['type'],['image','file'],true)&&str_starts_with($body,'uploads/')){$path=ContentBlock::localFile($body,$publicRoot);if($path!==null&&filesize($path)!==false&&filesize($path)<=10*1024*1024){$data=file_get_contents($path);if($data!==false)$block['embedded_file']=['filename'=>basename($path),'mime'=>(string)(mime_content_type($path)?:'application/octet-stream'),'data_base64'=>base64_encode($data)];}}}unset($block);}
     return ['format'=>'liike.page','version'=>1,'exported_at'=>gmdate(DATE_ATOM),'page'=>[
         'reference'=>$page['reference'],'title'=>$page['title'],'summary'=>$page['summary'],'status'=>$page['status'],
         'estimated_minutes'=>(int)$page['estimated_minutes'],'blocks'=>$exportedBlocks,'tags'=>$tags->fetchAll(PDO::FETCH_ASSOC),'objectives'=>$objectives->fetchAll(PDO::FETCH_ASSOC),
@@ -38,7 +39,27 @@ function import_page_document(PDO $pdo, array $document, int $teacherId, string 
     if($reference===''||$title==='')throw new TransferException('La référence et le titre de la page sont requis.');
     $blocks=$page['blocks']??[]; $tags=$page['tags']??[]; $objectives=$page['objectives']??[];
     if(!is_array($blocks)||count($blocks)>100||!is_array($tags)||count($tags)>100||!is_array($objectives)||count($objectives)>50)throw new TransferException('Le contenu de la page dépasse les limites acceptées.');
-    foreach($blocks as $block){if(!is_array($block)||!in_array($block['type']??'', ['markdown','image','file','iframe','submission'],true))throw new TransferException('Un bloc de page est invalide.');if(isset($block['image_alt'])&&mb_strlen((string)$block['image_alt'])>512)throw new TransferException('La description alternative est limitée à 512 caractères.');if(!in_array($block['embed_kind']??'auto',['auto','media','integration'],true)||isset($block['embed_height'])&&(!is_int($block['embed_height'])||$block['embed_height']<100||$block['embed_height']>2000))throw new TransferException('Un bloc de page est invalide.');if(isset($block['embedded_file'])){if(!in_array($block['type'],['image','file'],true))throw new TransferException('Ce type de bloc ne permet pas l’import de fichier.');$embedded=$block['embedded_file'];$decoded=is_array($embedded)?base64_decode((string)($embedded['data_base64']??''),true):false;if($decoded===false||strlen($decoded)>10*1024*1024)throw new TransferException('Une pièce jointe intégrée est invalide ou dépasse 10 Mo.');}}
+    $blocks=array_values($blocks);$extensions=[];$attachmentBytes=0;
+    foreach($blocks as $index=>$block){
+        if(!is_array($block)||!in_array($block['type']??'', ['markdown','image','file','iframe','submission'],true))throw new TransferException('Un bloc de page est invalide.');
+        if(!is_string($block['body']??''))throw new TransferException('Un bloc de page est invalide.');
+        if(isset($block['image_alt'])&&mb_strlen((string)$block['image_alt'])>512)throw new TransferException('La description alternative est limitée à 512 caractères.');
+        if(!in_array($block['embed_kind']??'auto',['auto','media','integration'],true)||isset($block['embed_height'])&&(!is_int($block['embed_height'])||$block['embed_height']<100||$block['embed_height']>2000))throw new TransferException('Un bloc de page est invalide.');
+        if(isset($block['embedded_file'])){
+            if(!in_array($block['type'],['image','file'],true))throw new TransferException('Ce type de bloc ne permet pas l’import de fichier.');
+            $embedded=$block['embedded_file'];
+            $encoded=is_array($embedded)?($embedded['data_base64']??null):null;
+            $decoded=is_string($encoded)&&strlen($encoded)<=14*1024*1024?base64_decode($encoded,true):false;
+            if($decoded===false||strlen($decoded)>10*1024*1024||($attachmentBytes+=strlen($decoded))>25*1024*1024)throw new TransferException('Une pièce jointe intégrée est invalide ou dépasse 10 Mo.');
+            try{$extensions[$index]=ContentBlock::uploadExtension($block['type'],(string)($embedded['filename']??''),$block['type']==='image'?@getimagesizefromstring($decoded):false);}
+            catch(InvalidArgumentException $error){throw new TransferException($error->getMessage(),0,$error);}
+        }
+        if(in_array($block['type'],['image','file'],true)&&(!isset($block['embedded_file'])||$publicRoot===null)){
+            $source=(string)($block['body']??'');
+            if(!ContentBlock::localSource($source)&&!ContentBlock::validAddress($source))throw new TransferException('Saisissez une adresse http(s) valide.');
+        }
+        if($block['type']==='iframe'&&!Embed::parse((string)($block['body']??'')))throw new TransferException('Intégration invalide : collez une URL http(s) ou un code iframe complet.');
+    }
     foreach($objectives as $objective)if(!is_array($objective)||trim((string)($objective['title']??''))==='')throw new TransferException('Un objectif de page est invalide.');
 
     $existingQuery=$pdo->prepare('SELECT * FROM pages WHERE reference=?'); $existingQuery->execute([$reference]); $existing=$existingQuery->fetch(PDO::FETCH_ASSOC);
@@ -46,6 +67,7 @@ function import_page_document(PDO $pdo, array $document, int $teacherId, string 
     if($existing&&$overwrite&&(int)$existing['owner_id']!==$teacherId)throw new TransferException('Cette référence de page appartient à un autre enseignant.');
     if($overwrite && !$existing)$existing=null;
 
+    $createdFiles=[];
     $ownTransaction=!$pdo->inTransaction();
     if($ownTransaction)$pdo->beginTransaction();
     try{
@@ -64,7 +86,7 @@ function import_page_document(PDO $pdo, array $document, int $teacherId, string 
             $pageId=(int)$pdo->lastInsertId();
         }
         $insertBlock=$pdo->prepare('INSERT INTO page_blocks(page_id,type,body,caption,position,submission_mode,submission_required,image_alt,embed_kind,embed_height) VALUES(?,?,?,?,?,?,?,?,?,?)');
-        foreach(array_values($blocks) as $index=>$block){$body=(string)($block['body']??'');if(isset($block['embedded_file'])&&$publicRoot){$embedded=$block['embedded_file'];$decoded=base64_decode((string)$embedded['data_base64'],true);$safe=preg_replace('/[^A-Za-z0-9._-]/','-',basename((string)($embedded['filename']??'fichier')));$safe=strtolower(new_entity_reference('ASSET')).'-'.$safe;$uploadDir=rtrim($publicRoot,'/').'/uploads';if(!is_dir($uploadDir)&&!mkdir($uploadDir,0775,true)&&!is_dir($uploadDir))throw new TransferException('Le dossier des fichiers importés ne peut pas être créé.');if(file_put_contents($uploadDir.'/'.$safe,$decoded)===false)throw new TransferException('Une pièce jointe ne peut pas être importée.');$body='uploads/'.$safe;}$insertBlock->execute([$pageId,$block['type'],$body,trim((string)($block['caption']??'')),$index+1,in_array($block['submission_mode']??'link',WorkSubmission::MODES,true)?($block['submission_mode']??'link'):'link',(int)(bool)($block['submission_required']??true),$block['image_alt']??null,$block['embed_kind']??'auto',$block['embed_height']??null]);}
+        foreach(array_values($blocks) as $index=>$block){$body=(string)($block['body']??'');if(isset($block['embedded_file'])&&$publicRoot){$embedded=$block['embedded_file'];$decoded=base64_decode((string)$embedded['data_base64'],true);$stem=preg_replace('/[^A-Za-z0-9_-]/','-',pathinfo((string)($embedded['filename']??'fichier'),PATHINFO_FILENAME))?:'fichier';$safe=substr($stem,0,80).'-'.bin2hex(random_bytes(16)).'.'.$extensions[$index];$uploadDir=rtrim($publicRoot,'/').'/uploads';if(!is_dir($uploadDir)&&!mkdir($uploadDir,0775,true)&&!is_dir($uploadDir))throw new TransferException('Le dossier des fichiers importés ne peut pas être créé.');$createdFiles[]=$uploadDir.'/'.$safe;if(file_put_contents($uploadDir.'/'.$safe,$decoded,LOCK_EX)!==strlen($decoded))throw new TransferException('Une pièce jointe ne peut pas être importée.');$body='uploads/'.$safe;}$insertBlock->execute([$pageId,$block['type'],$body,trim((string)($block['caption']??'')),$index+1,in_array($block['submission_mode']??'link',WorkSubmission::MODES,true)?($block['submission_mode']??'link'):'link',(int)(bool)($block['submission_required']??true),$block['image_alt']??null,$block['embed_kind']??'auto',$block['embed_height']??null]);}
         $findTag=$pdo->prepare('SELECT id FROM tags WHERE name=?'); $insertTag=$pdo->prepare('INSERT INTO tags(name,color) VALUES(?,?)'); $linkTag=$pdo->prepare('INSERT OR IGNORE INTO page_tags(page_id,tag_id) VALUES(?,?)');
         foreach($tags as $tag){
             if(!is_array($tag)||trim((string)($tag['name']??''))==='')continue;
@@ -77,7 +99,7 @@ function import_page_document(PDO $pdo, array $document, int $teacherId, string 
         Qcm::syncPageTag($pdo,$pageId);
         WorkSubmission::reconcilePage($pdo,$pageId);
         if($ownTransaction)$pdo->commit(); return $pageId;
-    }catch(Throwable $exception){if($ownTransaction&&$pdo->inTransaction())$pdo->rollBack();throw $exception;}
+    }catch(Throwable $exception){if($ownTransaction&&$pdo->inTransaction())$pdo->rollBack();foreach($createdFiles as $file)if(is_file($file))unlink($file);throw $exception;}
 }
 
 function export_course_document(PDO $pdo, int $courseId, int $teacherId, bool $includeOptions): array

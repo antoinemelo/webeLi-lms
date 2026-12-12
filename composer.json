@@ -8,6 +8,6 @@
         "ext-mbstring": "*",
         "mpdf/mpdf": "^8.2",
         "mpdf/qrcode": "^1.2",
-        "phpmailer/phpmailer": "^7.2"
+        "phpmailer/phpmailer": "^7.4"
     }
 }

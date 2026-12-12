@@ -8,6 +8,33 @@ require_once __DIR__.'/TodoMaintenance.php';
 
 const HOUSEKEEPING_INTERVAL_SECONDS = 300;
 
+/** Only one HTTP worker at a time; never wait for foreground writes or another worker. */
+function run_http_background_tasks(PDO $pdo,string $root): void
+{
+    if(is_file($root.'/storage/maintenance.flag'))return;
+    $path=$root.'/storage/http-background.heartbeat';
+    clearstatcache(true,$path);$now=time();
+    if(is_file($path)&&filemtime($path)<=$now&&filemtime($path)>$now-15)return;
+    $lock=@fopen($path,'c+');if(!$lock)return;
+    if(!flock($lock,LOCK_EX|LOCK_NB)){fclose($lock);return;}
+    $timeout=(int)$pdo->query('PRAGMA busy_timeout')->fetchColumn();
+    try{
+        // Recheck under the lock: another request may just have finished the work.
+        rewind($lock);$last=(int)stream_get_contents($lock);
+        if($last<=$now&&$last>$now-15)return;
+        ftruncate($lock,0);rewind($lock);fwrite($lock,(string)time());fflush($lock);
+        $pdo->exec('PRAGMA busy_timeout=0');
+        run_housekeeping($pdo,$root);
+        if(!mail_cron_is_active($root)){
+            try{outbox_send_pending_batch($pdo,MAIL_OUTBOX_BATCH_SIZE,maxSeconds:.25);}catch(Throwable){}
+        }
+        if(function_exists('messaging_push_config')&&messaging_push_config()&&(!is_file($root.'/storage/push-cron.heartbeat')||filemtime($root.'/storage/push-cron.heartbeat')<time()-120)){
+            try{messaging_push_batch(1);}catch(Throwable $error){error_log('liike push deferred: '.get_class($error));}
+        }
+    }catch(Throwable $error){error_log('liike background deferred: '.get_class($error));}
+    finally{$pdo->exec('PRAGMA busy_timeout='.$timeout);flock($lock,LOCK_UN);fclose($lock);}
+}
+
 /** Cron can force a run; HTTP fallback never waits for another worker or SQLite writer. */
 function run_housekeeping(PDO $pdo, string $root, bool $force=false, ?int $now=null, ?array &$report=null): bool
 {

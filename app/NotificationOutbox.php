@@ -28,8 +28,11 @@ function record_mail_cron_heartbeat(string $applicationRoot, ?int $now=null): bo
     return touch(mail_cron_heartbeat_path($applicationRoot),$now??time());
 }
 
-function outbox_send_pending_batch(PDO $pdo, int $limit=MAIL_OUTBOX_BATCH_SIZE, bool $announcementsOnly=false, ?callable $delivery=null): array
+function outbox_send_pending_batch(PDO $pdo, int $limit=MAIL_OUTBOX_BATCH_SIZE, bool $announcementsOnly=false, ?callable $delivery=null, ?float $maxSeconds=null): array
 {
+    // The normal case is an empty queue: avoid acquiring a SQLite write lock on every page.
+    $pending=$pdo->query("SELECT 1 FROM notification_outbox WHERE status='pending' AND COALESCE(available_at,created_at)<=CURRENT_TIMESTAMP LIMIT 1")->fetchColumn();
+    if(!$pending)return [];
     $pdo->exec("DELETE FROM notification_outbox WHERE event='account.security_code' AND (status<>'pending' OR NOT EXISTS(SELECT 1 FROM student_email_challenges c JOIN users u ON u.id=c.user_id WHERE c.id=auth_challenge_id AND c.expires_at>strftime('%s','now') AND c.attempts<5 AND c.security_revision=u.security_revision AND u.account_status='active' AND u.login_blocked_at IS NULL))");
     // Never send expired account links or reminders accumulated during an outage.
     $pdo->exec("DELETE FROM notification_outbox WHERE status='pending'
@@ -46,8 +49,9 @@ function outbox_send_pending_batch(PDO $pdo, int $limit=MAIL_OUTBOX_BATCH_SIZE, 
           ))
         ORDER BY CASE WHEN o.event='account.security_code' THEN 0 ELSE 1 END,COALESCE(o.available_at,o.created_at),o.id
         LIMIT $limit")->fetchAll(PDO::FETCH_ASSOC);
-    $results=[];
+    $results=[];$started=microtime(true);
     foreach($messages as $message){
+        if($results&&$maxSeconds!==null&&microtime(true)-$started>=$maxSeconds)break;
         if($message['event']==='course.announcement'&&$message['announcement_id']!==null){
             $announcement=$pdo->prepare('SELECT 1 FROM course_announcements WHERE id=? AND archived=0');
             $announcement->execute([(int)$message['announcement_id']]);
@@ -102,7 +106,7 @@ function outbox_send_message(PDO $pdo, int $messageId, ?callable $delivery=null)
 
 function teacher_can_clear_notification_history(PDO $pdo, int $teacherId): bool
 {
-    $statement=$pdo->prepare('SELECT 1 FROM courses WHERE teacher_id=? LIMIT 1');
+    $statement=$pdo->prepare("SELECT 1 FROM users WHERE id=? AND role='teacher' AND is_superadmin=1 AND account_status='active' AND login_blocked_at IS NULL");
     $statement->execute([$teacherId]);
     return (bool)$statement->fetchColumn();
 }

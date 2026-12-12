@@ -37,8 +37,9 @@ function messaging_http_get(string $view): never
         if($view==='notification-status'){$unread=messaging_unread($user);messaging_json(['count'=>$unread+count(unread_announcements_for_user(db(),(int)$user['id']))+count(todo_notifications(db(),(int)$user['id'])),'messages'=>$unread]);}
         if($view==='discussion-data'){
             $id=(string)($_GET['thread']??'');$managed=($_GET['managed']??'')==='1';$thread=messaging_thread($user,$id,false,$managed);$messages=messaging_store()->messages($id,(int)($_GET['before']??0));
-            foreach($messages as &$m){$m['html']=messaging_body_html($m['body']);$m['editable']=!$managed&&messaging_authorize($user,$thread,true)&&$m['author_key']===messaging_key($user)&&(int)$m['created_at']>time()-180;$m['date']=messaging_timestamp((int)$m['created_at']);}unset($m);
-            messaging_json(['messages'=>$messages,'can_write'=>!$managed&&messaging_authorize($user,$thread,true),'has_older'=>count($messages)===50,'server_time'=>time()]);
+            $canWrite=!$managed&&messaging_authorize($user,$thread,true);
+            foreach($messages as &$m){$m['html']=messaging_body_html($m['body']);$m['editable']=$canWrite&&$m['author_key']===messaging_key($user)&&(int)$m['created_at']>time()-180;$m['date']=messaging_timestamp((int)$m['created_at']);}unset($m);
+            messaging_json(['messages'=>$messages,'can_write'=>$canWrite,'has_older'=>count($messages)===50,'server_time'=>time()]);
         }
         if($view==='discussion-export'){
             $ids=isset($_GET['thread'])?[(string)$_GET['thread']]:array_column(messaging_threads($user,(string)($_GET['person']??'')),'id');

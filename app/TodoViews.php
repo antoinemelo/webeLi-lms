@@ -103,6 +103,7 @@ function todo_state_http(): never
     header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store, private');
     if($_SERVER['REQUEST_METHOD']!=='GET'){http_response_code(405);exit;}
     $user=actor();if(!$user){http_response_code(401);echo '{}';exit;}
+    if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
     try{
         $ctx=TodoLists::context(db(),(int)($_GET['block']??0),(int)($_GET['index']??0),(int)($_GET['item']??0),(string)($_GET['share']??''),$user);
         todo_check_current($ctx,$_GET);

@@ -29,9 +29,36 @@ final class ContentBlock
 
     public static function localFile(string $source,string $root): ?string
     {
-        if(!preg_match('~^(?:uploads|assets)/[^\x00-\x1F\\\\]+$~',$source))return null;
-        $base=realpath($root);$path=realpath($root.'/'.$source);
-        return $base&&$path&&str_starts_with($path,$base.DIRECTORY_SEPARATOR)&&is_file($path)?$path:null;
+        if(!self::localSource($source))return null;
+        $root=realpath($root);if(!$root)return null;
+        $directory=explode('/',$source,2)[0];$base=realpath($root.'/'.$directory);$path=realpath($root.'/'.$source);
+        return $base&&str_starts_with($base,$root.DIRECTORY_SEPARATOR)&&$path&&str_starts_with($path,$base.DIRECTORY_SEPARATOR)&&is_file($path)?$path:null;
+    }
+
+    public static function localSource(string $source): bool
+    {
+        if(!preg_match('~^(?:uploads|assets)/[^\x00-\x20\x7F\\\\%?#<>"\x27]+$~D',$source))return false;
+        foreach(explode('/',$source) as $segment)if($segment===''||str_starts_with($segment,'.'))return false;
+        return true;
+    }
+
+    /** Also protect pages saved before import validation was tightened. */
+    public static function safeSource(string $source): string
+    {
+        return self::localSource($source)||self::validAddress($source)?$source:'';
+    }
+
+    /** Shared by ordinary uploads and embedded JSON attachments. Never trust the supplied MIME. */
+    public static function uploadExtension(string $kind,string $name,array|false $dimensions=false): string
+    {
+        if($kind==='image'){
+            $formats=['image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif','image/webp'=>'webp','image/avif'=>'avif','image/bmp'=>'bmp'];
+            if(!$dimensions||!isset($formats[$dimensions['mime']??'']))throw new InvalidArgumentException('Choisissez une image JPEG, PNG, GIF, WebP, AVIF ou BMP.');
+            return $formats[$dimensions['mime']];
+        }
+        $extension=strtolower(pathinfo($name,PATHINFO_EXTENSION));
+        if(!in_array($extension,['pdf','txt','md','csv','json','xml','zip','7z','rar','doc','docx','xls','xlsx','ppt','pptx','odt','ods','odp','rtf','epub','png','jpg','jpeg','gif','webp','avif','bmp','mp3','mp4','wav','webm','py','js','css'],true))throw new InvalidArgumentException('Ce format de document n’est pas pris en charge.');
+        return $extension;
     }
 
     public static function uploadLimit(): int
@@ -77,15 +104,7 @@ final class ContentBlock
                 $tmp=(string)($file['tmp_name']??'');
                 if(!is_file($tmp)||filesize($tmp)===false||filesize($tmp)>self::uploadLimit())throw new InvalidArgumentException('Le fichier dépasse la limite d’import autorisée.');
                 $mime=(string)(mime_content_type($tmp)?:'application/octet-stream');
-                $extension=strtolower(pathinfo((string)($file['name']??''),PATHINFO_EXTENSION));
-                if($kind==='image'){
-                    $dimensions=@getimagesize($tmp);
-                    $formats=['image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif','image/webp'=>'webp','image/avif'=>'avif','image/bmp'=>'bmp'];
-                    if(!$dimensions||!isset($formats[$dimensions['mime']??'']))throw new InvalidArgumentException('Choisissez une image JPEG, PNG, GIF, WebP, AVIF ou BMP.');
-                    $extension=$formats[$dimensions['mime']];
-                }elseif(!in_array($extension,['pdf','txt','md','csv','json','xml','zip','7z','rar','doc','docx','xls','xlsx','ppt','pptx','odt','ods','odp','rtf','epub','png','jpg','jpeg','gif','webp','avif','bmp','mp3','mp4','wav','webm','py','js','css'],true)){
-                    throw new InvalidArgumentException('Ce format de document n’est pas pris en charge.');
-                }
+                $extension=self::uploadExtension($kind,(string)($file['name']??''),$kind==='image'?@getimagesize($tmp):false);
                 $upload=['tmp_name'=>$tmp,'extension'=>$extension,'name'=>(string)($file['name']??''),'mime'=>$mime];
             }elseif($source==='upload'){
                 if(!$stored||$body!==$stored['body']||!self::localFile($body,$root))throw new InvalidArgumentException('Sélectionnez un fichier à importer.');
