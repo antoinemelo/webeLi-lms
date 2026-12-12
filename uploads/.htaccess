@@ -1,5 +1,12 @@
 Options -Indexes
 
-<FilesMatch "\.(php[0-9]?|phtml|phar)$">
+<FilesMatch "(?i)\.(php[0-9]?|phtml|phar)(\.|$)">
     Require all denied
 </FilesMatch>
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    <FilesMatch "(?i)\.(html?|svg|xml|js|css|txt|md|json|py)$">
+        Header always set Content-Disposition "attachment"
+        Header always set Content-Security-Policy "sandbox"
+    </FilesMatch>
+</IfModule>

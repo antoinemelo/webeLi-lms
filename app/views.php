@@ -11,7 +11,12 @@ require_once __DIR__.'/Library.php';
 function render_app(string $view): void
 {
     remember_teacher_pathway_view(require_actor(),$view);
-    page_header($view);
+    $courseContext=match($view){
+        'teacher','pathway'=>teacher_context($view==='teacher'),
+        'teacher-preview'=>teacher_preview_context(),
+        default=>[[],null],
+    };
+    page_header($view,...$courseContext);
     match ($view) {
         'discussions' => view_discussions(),
         'student' => view_student(),
@@ -20,14 +25,14 @@ function render_app(string $view): void
         'announcements' => view_announcements(),
         'rewards' => view_rewards(),
         'join' => view_join_course(),
-        'teacher' => view_teacher(),
+        'teacher' => view_teacher(...$courseContext),
         'student-detail' => view_student_detail(),
         'activity-grades' => view_activity_grades(),
         'students' => view_students(),
         'library' => view_library(),
         'page-edit' => view_page_edit(),
-        'pathway' => view_pathway(),
-        'teacher-preview' => view_teacher_preview(),
+        'pathway' => view_pathway(...$courseContext),
+        'teacher-preview' => view_teacher_preview(...$courseContext),
         'teacher-preview-page' => view_teacher_preview_page(),
         'pdf-preview' => view_pdf_preview(),
         'outbox' => view_outbox(),
@@ -36,10 +41,10 @@ function render_app(string $view): void
         'admin' => view_admin(),
         default => null,
     };
-    page_footer($view);
+    page_footer($view,$courseContext[1]);
 }
 
-function teacher_preview_toggle_context(string $view,array $user): ?array
+function teacher_preview_toggle_context(string $view,array $user,?array $course): ?array
 {
     if($user['role']!=='teacher')return null;$teacherId=(int)$user['id'];
     if($view==='teacher-preview-page'){
@@ -47,10 +52,7 @@ function teacher_preview_toggle_context(string $view,array $user): ?array
         return $item&&teacher_can_access_course(db(),(int)$item['course_id'],$teacherId)?['href'=>route('page-edit',['id'=>$item['page_id'],'course'=>$item['course_id']]),'preview'=>true]:null;
     }
     if(in_array($view,['pathway','teacher-preview'],true)){
-        $courseId=(int)($_GET['course']??($view==='teacher-preview'?($_SESSION['teacher_preview_course_id']??0):0));
-        if($courseId<1||!teacher_can_access_course(db(),$courseId,$teacherId)){
-            $courseId=(int)(one("SELECT c.id FROM courses c LEFT JOIN course_accesses ca ON ca.course_id=c.id AND ca.user_id=? WHERE c.archived=0 AND (c.teacher_id=? OR EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?)) ORDER BY COALESCE(ca.last_accessed_at,0) DESC,c.title LIMIT 1",[$teacherId,$teacherId,$teacherId])['id']??0);
-        }
+        $courseId=(int)($course['id']??0);
         return $courseId>0?['href'=>route($view==='teacher-preview'?'pathway':'teacher-preview',['course'=>$courseId]),'preview'=>$view==='teacher-preview']:null;
     }
     if($view==='page-edit'&&(int)($_GET['id']??0)>0){
@@ -82,7 +84,7 @@ function render_login(): void
       <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
       <link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css">
       <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
-      <link rel="stylesheet" href="assets/app.css?v=196">
+      <link rel="stylesheet" href="assets/app.css?v=197">
     </head><body class="login-page" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>">
     <?php if($flash): ?><div class="toast-message alert <?=$flash['kind']==='error'?'alert-danger':'alert-dark'?> shadow" role="status"><?=e($flash['message'])?></div><?php endif; ?>
     <main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100">
@@ -113,13 +115,13 @@ function render_login(): void
         <p class="text-center mt-2 mb-0 text-secondary"><?=e(t('Pas encore de compte ?'))?> <a class="fw-bold text-primary" href="<?=route('register')?>"><?=e(t('S’inscrire'))?></a></p>
       </div></section>
     </div></main>
-    <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=131"></script></body></html><?php
+    <script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=132"></script></body></html><?php
 }
 
 function render_recover(): void
 {
     $flash=$_SESSION['flash']??null;unset($_SESSION['flash']);
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Récupérer son accès'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Accès au compte'))?></p><h1><?=e(t('Retrouver ses identifiants.'))?></h1></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($flash): ?><div class="alert <?=$flash['kind']==='error'?'alert-danger':'alert-success'?>"><?=e($flash['message'])?></div><?php endif; ?><p class="eyebrow"><?=e(t('Récupération'))?></p><h2><?=e(t('Mot de passe ou code oublié ?'))?></h2><p class="text-secondary"><?=e(t('Indiquez le courriel du compte. Un enseignant recevra un lien pour choisir un nouveau mot de passe ; un apprenant recevra son code personnel.'))?></p><form method="post"><?=csrf_field()?><?=app_mail_form_field('request_password_reset')?><input type="hidden" name="action" value="request_password_reset"><label class="form-label fw-semibold" for="recover-email"><?=e(t('Courriel'))?></label><input class="form-control form-control-lg" id="recover-email" type="email" name="email" required maxlength="254" autocomplete="email"><button class="btn btn-dark btn-lg w-100 mt-3"><?=e(t('Envoyer les informations'))?></button></form></div></section></div></main></body></html><?php
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Récupérer son accès'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=197"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Accès au compte'))?></p><h1><?=e(t('Retrouver ses identifiants.'))?></h1></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($flash): ?><div class="alert <?=$flash['kind']==='error'?'alert-danger':'alert-success'?>"><?=e($flash['message'])?></div><?php endif; ?><p class="eyebrow"><?=e(t('Récupération'))?></p><h2><?=e(t('Mot de passe ou code oublié ?'))?></h2><p class="text-secondary"><?=e(t('Indiquez le courriel du compte. Un enseignant recevra un lien pour choisir un nouveau mot de passe ; un apprenant recevra son code personnel.'))?></p><form method="post"><?=csrf_field()?><?=app_mail_form_field('request_password_reset')?><input type="hidden" name="action" value="request_password_reset"><label class="form-label fw-semibold" for="recover-email"><?=e(t('Courriel'))?></label><input class="form-control form-control-lg" id="recover-email" type="email" name="email" required maxlength="254" autocomplete="email"><button class="btn btn-dark btn-lg w-100 mt-3"><?=e(t('Envoyer les informations'))?></button></form></div></section></div></main></body></html><?php
 }
 
 function render_password_reset(string $token): void
@@ -129,7 +131,7 @@ function render_password_reset(string $token): void
     if(!$account){flash('Ce lien de réinitialisation est invalide ou expiré.','error');redirect('recover');}
     $language=normalize_language((string)($account['language']??''));if($language!==null)use_language($language);
     $flash=$_SESSION['flash']??null;unset($_SESSION['flash']);
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Nouveau mot de passe'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Compte enseignant'))?></p><h1><?=e(t('Choisir un nouveau mot de passe.'))?></h1></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($flash): ?><div class="alert alert-danger"><?=e($flash['message'])?></div><?php endif; ?><h2><?=e(t('Nouveau mot de passe'))?></h2><p class="text-secondary"><?=e(t('Utilisez au moins 8 caractères.'))?></p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="reset_password"><input type="hidden" name="reset_token" value="<?=e($token)?>"><div class="mb-3"><label class="form-label fw-semibold" for="reset-password"><?=e(t('Nouveau mot de passe'))?></label><input class="form-control form-control-lg" id="reset-password" type="password" name="new_password" required minlength="8" autocomplete="new-password"></div><div class="mb-3"><label class="form-label fw-semibold" for="reset-password-confirm"><?=e(t('Confirmation'))?></label><input class="form-control form-control-lg" id="reset-password-confirm" type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password"></div><button class="btn btn-dark btn-lg w-100"><?=e(t('Enregistrer le nouveau mot de passe'))?></button></form></div></section></div></main></body></html><?php
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Nouveau mot de passe'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=197"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Compte enseignant'))?></p><h1><?=e(t('Choisir un nouveau mot de passe.'))?></h1></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($flash): ?><div class="alert alert-danger"><?=e($flash['message'])?></div><?php endif; ?><h2><?=e(t('Nouveau mot de passe'))?></h2><p class="text-secondary"><?=e(t('Utilisez au moins 8 caractères.'))?></p><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="reset_password"><input type="hidden" name="reset_token" value="<?=e($token)?>"><div class="mb-3"><label class="form-label fw-semibold" for="reset-password"><?=e(t('Nouveau mot de passe'))?></label><input class="form-control form-control-lg" id="reset-password" type="password" name="new_password" required minlength="8" autocomplete="new-password"></div><div class="mb-3"><label class="form-label fw-semibold" for="reset-password-confirm"><?=e(t('Confirmation'))?></label><input class="form-control form-control-lg" id="reset-password-confirm" type="password" name="new_password_confirm" required minlength="8" autocomplete="new-password"></div><button class="btn btn-dark btn-lg w-100"><?=e(t('Enregistrer le nouveau mot de passe'))?></button></form></div></section></div></main></body></html><?php
 }
 
 function render_public_join(): void
@@ -138,7 +140,7 @@ function render_public_join(): void
     $course=$code!==''?find_joinable_course(db(),$code):null;
     if($course)$_SESSION['pending_join_course_code']=$course['code'];
     elseif($code!=='')unset($_SESSION['pending_join_course_code']);
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Rejoindre un cours'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Invitation'))?></p><h1><?=e(t('Rejoindre son cours.'))?></h1><p class="lead text-white-50"><?=e(t('Utilisez le code ou le lien transmis par votre enseignant.'))?></p></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($course): ?><p class="eyebrow"><?=e(t('Cours trouvé'))?></p><h2><?=e($course['title'])?></h2><p class="text-secondary"><?=e(t('Enseignant : :name',['name'=>$course['teacher_name']]))?></p><div class="join-code-preview"><span><?=e(t('Code du cours'))?></span><b><?=e($course['code'])?></b></div><div class="d-grid gap-2 mt-4"><a class="btn btn-dark btn-lg" href="<?=route('login')?>"><?=e(t('J’ai déjà un compte'))?></a><a class="btn btn-outline-secondary btn-lg" href="<?=route('register',['role'=>'student','course_code'=>$course['code']])?>"><?=e(t('Créer mon compte apprenant'))?></a></div><?php else: ?><?php if($code!==''): ?><div class="alert alert-danger"><?=e(t('Ce code ne correspond à aucun cours disponible.'))?></div><?php endif; ?><p class="eyebrow"><?=e(t('Code du cours'))?></p><h2><?=e(t('Saisir le code transmis'))?></h2><form method="get"><input type="hidden" name="view" value="join"><label class="form-label fw-semibold" for="public-course-code"><?=e(t('Code du cours'))?></label><input class="form-control form-control-lg text-uppercase" id="public-course-code" name="code" required maxlength="64" autocapitalize="characters" autocomplete="off" placeholder="BIO-10A"><button class="btn btn-dark btn-lg w-100 mt-3"><?=e(t('Continuer'))?></button></form><?php endif; ?></div></section></div></main><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=131"></script></body></html><?php
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Rejoindre un cours'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=197"></head><body class="login-page"><main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Invitation'))?></p><h1><?=e(t('Rejoindre son cours.'))?></h1><p class="lead text-white-50"><?=e(t('Utilisez le code ou le lien transmis par votre enseignant.'))?></p></div></section><section class="login-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><?php if($course): ?><p class="eyebrow"><?=e(t('Cours trouvé'))?></p><h2><?=e($course['title'])?></h2><p class="text-secondary"><?=e(t('Enseignant : :name',['name'=>$course['teacher_name']]))?></p><div class="join-code-preview"><span><?=e(t('Code du cours'))?></span><b><?=e($course['code'])?></b></div><div class="d-grid gap-2 mt-4"><a class="btn btn-dark btn-lg" href="<?=route('login')?>"><?=e(t('J’ai déjà un compte'))?></a><a class="btn btn-outline-secondary btn-lg" href="<?=route('register',['role'=>'student','course_code'=>$course['code']])?>"><?=e(t('Créer mon compte apprenant'))?></a></div><?php else: ?><?php if($code!==''): ?><div class="alert alert-danger"><?=e(t('Ce code ne correspond à aucun cours disponible.'))?></div><?php endif; ?><p class="eyebrow"><?=e(t('Code du cours'))?></p><h2><?=e(t('Saisir le code transmis'))?></h2><form method="get"><input type="hidden" name="view" value="join"><label class="form-label fw-semibold" for="public-course-code"><?=e(t('Code du cours'))?></label><input class="form-control form-control-lg text-uppercase" id="public-course-code" name="code" required maxlength="64" autocapitalize="characters" autocomplete="off" placeholder="BIO-10A"><button class="btn btn-dark btn-lg w-100 mt-3"><?=e(t('Continuer'))?></button></form><?php endif; ?></div></section></div></main><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=132"></script></body></html><?php
 }
 
 function render_register(): void
@@ -148,45 +150,47 @@ function render_register(): void
     $requestedJoinCode=$teacher?'':trim((string)($_GET['course_code']??$_SESSION['pending_join_course_code']??''));
     $joinCourse=$requestedJoinCode!==''?find_joinable_course(db(),$requestedJoinCode):null;
     if($joinCourse)$_SESSION['pending_join_course_code']=$joinCourse['code'];
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Inscription'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"></head><body class="login-page registration-page" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>">
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#29273b"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(t('Inscription'))?> · <?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=197"></head><body class="login-page registration-page" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>">
     <?php if($flash): ?><div class="toast-message alert <?=$flash['kind']==='error'?'alert-danger':'alert-dark'?> shadow" role="status"><?=e($flash['message'])?></div><?php endif; ?>
     <main class="container-fluid p-0 min-vh-100"><div class="row g-0 min-vh-100"><section class="login-intro col-lg-5 d-flex flex-column justify-content-between"><a class="brand text-white" href="."><span class="brand-mark bg-white text-dark">ii</span><span>liike</span></a><div><p class="eyebrow"><?=e(t('Bienvenue'))?></p><h1><?=e(t('Créer son espace.'))?></h1><p class="lead text-white-50"><?=e(t('Un identifiant déjà utilisé reçoit automatiquement un chiffre : LIROS, LIROS1, LIROS2…'))?></p></div></section>
     <section class="login-card registration-card col-lg-7 d-flex align-items-center"><div class="w-100 mx-auto registration-form-wrap"><form method="get" class="d-flex justify-content-end align-items-center gap-2 mb-2"><input type="hidden" name="view" value="register"><input type="hidden" name="role" value="<?=$teacher?'teacher':'student'?>"><label class="small text-secondary" for="register-language"><?=e(t('Langue'))?></label><select class="form-select form-select-sm w-auto" id="register-language" name="lang" onchange="this.form.submit()"><?php foreach(language_names() as $code=>$name): ?><option value="<?=e($code)?>" <?=$code===current_language()?'selected':''?>><?=e($name)?></option><?php endforeach; ?></select></form><a class="back mb-3" href=".">← <?=e(t('Retour à la connexion'))?></a><div class="nav nav-pills nav-fill login-tabs registration-tabs" role="tablist"><a class="nav-link <?=$teacher?'':'active'?>" href="<?=route('register',['role'=>'student'])?>"><?=e(t('Apprenant'))?></a><a class="nav-link <?=$teacher?'active':''?>" href="<?=route('register',['role'=>'teacher'])?>"><?=e(t('Enseignant'))?></a></div>
     <div class="mb-4"><p class="eyebrow"><?=e(t($teacher?'Espace enseignant':'Espace apprenant'))?></p><h2><?=e(t($teacher?'Créer un compte enseignant':'Créer un compte apprenant'))?></h2><p class="text-secondary mb-0"><?=e(t($teacher?'Votre premier cours sera créé avec votre compte.':($joinCourse?'Votre compte sera inscrit au cours après validation du courriel.':'Vous pourrez rejoindre un cours avec le code transmis par votre enseignant.')))?></p></div>
     <form method="post"><?=csrf_field()?><?=app_mail_form_field('register')?><input type="hidden" name="action" value="register"><input type="hidden" name="role" value="<?=$teacher?'teacher':'student'?>"><input type="hidden" name="language" value="<?=e(current_language())?>"><div class="alert alert-light border small"><i class="bi bi-envelope-check me-2"></i><?=e(t('Le compte ne sera actif qu’après validation du courriel dans les 15 minutes.'))?></div><div class="row g-3"><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Prénom'))?></label><input name="first_name" required minlength="2" autocomplete="given-name" placeholder="Lina"></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('NOM'))?></label><input name="last_name" required minlength="3" autocomplete="family-name" data-uppercase placeholder="ROSSI"></div><div class="col-md-7"><label class="form-label fw-semibold"><?=e(t('Courriel'))?></label><input type="email" name="email" required autocomplete="email" placeholder="lina@ecole.ch"></div><div class="col-md-5"><label class="form-label fw-semibold"><?=e(t('Téléphone'))?> <span class="text-secondary fw-normal">(<?=e(t('facultatif'))?>)</span></label><input type="tel" name="phone" autocomplete="tel" placeholder="+41 …"></div>
     <?php if($teacher): ?><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Identifiant souhaité'))?></label><input name="identifier" required minlength="3" maxlength="40" autocomplete="username" placeholder="nora.meier"><div class="form-text"><?=e(t('S’il existe, un chiffre sera ajouté.'))?></div></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Premier cours'))?></label><input name="course_title" required placeholder="Sciences · Le vivant"></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Mot de passe'))?></label><input type="password" name="password" required minlength="8" autocomplete="new-password"></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Confirmation'))?></label><input type="password" name="password_confirm" required minlength="8" autocomplete="new-password"></div>
-    <?php else: ?><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Groupe classe'))?></label><input name="class_group" required placeholder="10A"></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Code du cours'))?> <span class="text-secondary fw-normal">(<?=e(t('facultatif'))?>)</span></label><input class="text-uppercase" name="course_code" maxlength="64" autocapitalize="characters" autocomplete="off" value="<?=e($joinCourse['code']??$requestedJoinCode)?>" placeholder="BIO-10A"><div class="form-text"><?=e(t('Vous pourrez aussi rejoindre le cours après votre première connexion.'))?></div></div><?php if($requestedJoinCode!==''&&!$joinCourse): ?><div class="col-12"><div class="alert alert-warning mb-0"><?=e(t('Ce code ne correspond à aucun cours disponible. Vérifiez-le avant de continuer.'))?></div></div><?php elseif($joinCourse): ?><div class="col-12"><div class="alert alert-light border mb-0"><i class="bi bi-check-circle me-2"></i><?=e(t('Inscription prévue à « :course » avec :teacher.',['course'=>$joinCourse['title'],'teacher'=>$joinCourse['teacher_name']]))?></div></div><?php endif; ?><div class="col-12"><div class="generated-code mb-0" data-code-preview><span><?=e(t('Code personnel proposé'))?></span><b>— — — — —</b><small><?=e(t('Un chiffre sera ajouté automatiquement si ce code existe déjà.'))?></small></div></div><?php endif; ?></div><button class="btn btn-dark btn-lg w-100 mt-4"><?=e(t('Créer mon compte'))?></button></form></div></section></div></main><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=131"></script></body></html><?php
+    <?php else: ?><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Groupe classe'))?></label><input name="class_group" required placeholder="10A"></div><div class="col-md-6"><label class="form-label fw-semibold"><?=e(t('Code du cours'))?> <span class="text-secondary fw-normal">(<?=e(t('facultatif'))?>)</span></label><input class="text-uppercase" name="course_code" maxlength="64" autocapitalize="characters" autocomplete="off" value="<?=e($joinCourse['code']??$requestedJoinCode)?>" placeholder="BIO-10A"><div class="form-text"><?=e(t('Vous pourrez aussi rejoindre le cours après votre première connexion.'))?></div></div><?php if($requestedJoinCode!==''&&!$joinCourse): ?><div class="col-12"><div class="alert alert-warning mb-0"><?=e(t('Ce code ne correspond à aucun cours disponible. Vérifiez-le avant de continuer.'))?></div></div><?php elseif($joinCourse): ?><div class="col-12"><div class="alert alert-light border mb-0"><i class="bi bi-check-circle me-2"></i><?=e(t('Inscription prévue à « :course » avec :teacher.',['course'=>$joinCourse['title'],'teacher'=>$joinCourse['teacher_name']]))?></div></div><?php endif; ?><div class="col-12"><div class="generated-code mb-0" data-code-preview><span><?=e(t('Code personnel proposé'))?></span><b>— — — — —</b><small><?=e(t('Un chiffre sera ajouté automatiquement si ce code existe déjà.'))?></small></div></div><?php endif; ?></div><button class="btn btn-dark btn-lg w-100 mt-4"><?=e(t('Créer mon compte'))?></button></form></div></section></div></main><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=132"></script></body></html><?php
 }
 
-function page_header(string $view): void
+function page_header(string $view,array $courses,?array $course): void
 {
     $user=require_actor(); $flash=$_SESSION['flash']??null; unset($_SESSION['flash']);
     $isTeacher=$user['role']==='teacher';
-    $preview=in_array($view,['teacher-preview','teacher-preview-page'],true);$previewToggle=teacher_preview_toggle_context($view,$user);
+    $preview=in_array($view,['teacher-preview','teacher-preview-page'],true);$previewToggle=teacher_preview_toggle_context($view,$user,$course);
     $studentParams=$isTeacher?[]:student_navigation_params();
     $unreadAnnouncements=array_merge(unread_announcements_for_user(db(),(int)$user['id']),todo_notifications(db(),(int)$user['id']));$chatUnread=messaging_unread($user);
-    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f7fb"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=196"><link rel="stylesheet" href="assets/messaging.css?v=8"><link rel="stylesheet" href="assets/qcm-modes.css?v=5"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=8"></head><body class="<?=e($preview?'teacher-mode teacher-preview-mode':($isTeacher?'teacher-mode':'student-mode'))?>" data-csrf="<?=e(csrf_token())?>" data-user-id="<?=(int)$user['id']?>" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>">
-    <header class="topbar navbar"><a class="brand navbar-brand" href="<?=route($isTeacher?'teacher':'student',$studentParams)?>"><span class="brand-mark">ii</span><span>liike</span></a>
+    ?><!doctype html><html lang="<?=e(current_language())?>"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f7fb"><meta name="apple-mobile-web-app-capable" content="yes"><title><?=e(APP_NAME)?></title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/icon.svg"><link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"><link rel="stylesheet" href="assets/vendor/bootstrap/bootstrap.min.css"><link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css"><link rel="stylesheet" href="assets/app.css?v=197"><link rel="stylesheet" href="assets/messaging.css?v=8"><link rel="stylesheet" href="assets/qcm-modes.css?v=5"><link rel="stylesheet" href="assets/qcm-adaptive.css?v=8"></head><body class="<?=e($preview?'teacher-mode teacher-preview-mode':($isTeacher?'teacher-mode':'student-mode'))?>" data-csrf="<?=e(csrf_token())?>" data-user-id="<?=(int)$user['id']?>" data-language="<?=e(current_language())?>" data-i18n="<?=e(json_encode(js_i18n(),JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES))?>">
+    <header class="topbar navbar"><a class="brand navbar-brand" aria-label="<?=e(APP_NAME.' · '.t($isTeacher?'Tableau de bord':'Parcours'))?>" <?=$view===($isTeacher?'teacher':'student')?'aria-current="page"':''?> href="<?=route($isTeacher?'teacher':'student',$isTeacher && $course?['course'=>$course['id']]:$studentParams)?>"><span class="brand-mark">ii</span><span>liike</span></a>
 
       <?php if($unreadAnnouncements): ?><details class="global-announcement-menu"><summary aria-label="<?=e(t(':count annonce(s) non lue(s)',['count'=>count($unreadAnnouncements)]))?>" title="<?=e(t(':count annonce(s) non lue(s)',['count'=>count($unreadAnnouncements)]))?>"><i class="bi bi-bell-fill" aria-hidden="true"></i><span><?=count($unreadAnnouncements)?></span></summary><div class="global-announcement-pop"><b><?=e(t('Notifications'))?></b><?php foreach($unreadAnnouncements as $announcement): $announcementView=$isTeacher?'pathway':'announcements'; ?><a href="<?=e($announcement['href']??(route($announcementView,['course'=>$announcement['course_id'],'announcement'=>$announcement['id']]).'#announcement-'.$announcement['id']))?>"><i class="bi bi-bell-fill" aria-hidden="true"></i><span><strong><?=e($announcement['title'])?></strong><small><?=e($announcement['course_title'])?></small></span></a><?php endforeach; ?></div></details><?php endif; ?>
       <?php if($previewToggle): $toggleLabel=t($previewToggle['preview']?'Revenir à la vue enseignante':'Ouvrir l’aperçu apprenant'); ?><a class="teacher-preview-toggle <?=$previewToggle['preview']?'active':''?>" href="<?=e($previewToggle['href'])?>" aria-label="<?=e($toggleLabel)?>" title="<?=e($toggleLabel)?>"><i class="bi bi-mortarboard<?=$previewToggle['preview']?'-fill':''?>" aria-hidden="true"></i></a><?php endif; ?>
       <details class="profile-menu"><summary><span class="avatar" style="--avatar:<?=e($user['color'])?>"><?=e($user['initials'])?></span><span class="profile-name"><?=e($user['name'])?></span></summary><div class="profile-pop"><small><?=e(t('Connecté·e comme'))?></small><div class="signed-user"><span class="avatar mini" style="--avatar:<?=e($user['color'])?>"><?=e($user['initials'])?></span><span><b><?=e($user['name'])?></b><em><?=e(t($user['role']==='teacher'?'Enseignant':'Apprenant'))?></em></span></div><a class="btn btn-light d-flex align-items-center gap-2 w-100 mb-1 text-start" href="<?=route('profile')?>"><i class="bi bi-person-gear"></i><span><?=e(t('Modifier mon profil'))?></span></a><a class="btn btn-light d-flex align-items-center gap-2 w-100 mb-1 text-start" href="<?=route('user-guide')?>"><i class="bi bi-book" aria-hidden="true"></i><span><?=e(t('Guide d’utilisation'))?></span></a><?php if(!$isTeacher): ?><a class="btn btn-light d-flex align-items-center gap-2 w-100 mb-1 text-start" href="<?=route('join')?>"><i class="bi bi-person-plus"></i><span><?=e(t('Rejoindre un cours'))?></span></a><?php endif; ?><?php if($isTeacher&&(int)($user['is_superadmin']??0)===1): ?><a class="btn btn-light d-flex align-items-center gap-2 w-100 mb-1 text-start" href="<?=route('admin')?>"><i class="bi bi-shield-lock"></i><span><?=e(t('Superadministration'))?></span></a><?php endif; ?><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="logout"><button><?=e(t('Se déconnecter'))?></button></form></div></details>
        <a class="chat-top-link" href="<?=route('discussions')?>" aria-label="<?=e(t('Discussions'))?>" title="<?=e(t('Discussions'))?>"><i class="bi bi-chat-left-dots"></i><span data-chat-unread <?=$chatUnread?'':'hidden'?>><?=$chatUnread?:''?></span></a>
     </header>
-    <?php render_workspace_navigation($view,$user,$studentParams); ?>
+    <aside class="workspace-rail<?=$course?' with-course-picker':''?>">
+      <?php render_workspace_navigation($view,$user,$studentParams,$course); ?>
+      <?php if($course)render_teacher_course_picker($courses,$course,$view); ?>
+    </aside>
     <?php if($flash): ?><div class="toast-message alert <?=$flash['kind']==='error'?'alert-danger':'alert-dark'?> shadow" role="status"><?=e($flash['message'])?></div><?php endif; ?><main class="app-shell container-xl">
     <?php if($isTeacher)render_transfer_tools($view);
 }
 
-function render_workspace_navigation(string $view,array $user,array $studentParams,bool $mobile=false): void
+function render_workspace_navigation(string $view,array $user,array $studentParams,?array $course,bool $mobile=false): void
 {
     $isTeacher=$user['role']==='teacher';
-    $classes=$mobile?'bottom-nav nav nav-pills nav-fill'.($isTeacher?' teacher-bottom':''):'desktop-nav workspace-rail';
+    $classes=$mobile?'bottom-nav nav nav-pills nav-fill'.($isTeacher?' teacher-bottom':''):'desktop-nav';
     ?>
     <nav class="<?=e($classes)?>" aria-label="<?=e(t('Navigation principale'))?>">
       <?php
       $links=$isTeacher ? [
-          ['teacher','Tableau de bord','grid-1x2',['teacher']],
           ['students','Apprenants','people',['students','student-detail']],
           ['library',$mobile?'Contenus':'Bibliothèque','collection',['library','page-edit']],
           [teacher_pathway_view($user),'Parcours','signpost-split',['pathway','teacher-preview','teacher-preview-page','activity-grades']],
@@ -196,14 +200,48 @@ function render_workspace_navigation(string $view,array $user,array $studentPara
           ['rewards','Encouragements','stars',['rewards']],
       ];
       foreach($links as [$target,$label,$icon,$views]):
-          if($mobile && $target==='teacher')continue;
-          $active=in_array($view,$views,true); ?>
-        <a class="nav-link<?=$active?' active':''?><?=$target==='rewards'?' reward-nav-link':''?>" href="<?=e(route($target,$studentParams))?>" <?=$active?'aria-current="page"':''?>>
+          $active=in_array($view,$views,true);
+          $params=$isTeacher && $course && in_array($target,['pathway','teacher-preview'],true)?['course'=>$course['id']]:$studentParams; ?>
+        <a class="nav-link<?=$active?' active':''?><?=$target==='rewards'?' reward-nav-link':''?>" href="<?=e(route($target,$params))?>" <?=$active?'aria-current="page"':''?>>
           <i class="bi bi-<?=$icon?>" aria-hidden="true"></i><span<?=$target==='rewards'?' class="reward-nav-label"':''?>><?=e(t($label))?><?php if($target==='rewards')render_student_reward_badge($studentParams); ?></span>
         </a>
       <?php endforeach; ?>
     </nav>
     <?php
+}
+
+function render_teacher_course_picker(array $courses,array $course,string $view): void
+{
+    $others=array_filter($courses,static fn(array $row):bool=>(int)$row['id']!==(int)$course['id']);
+    ?>
+    <nav class="teacher-course-picker" aria-label="<?=e(t('Changer de parcours'))?>">
+      <div class="course-tabs">
+        <?php render_teacher_course_link($course,$view,true); ?>
+        <?php if($others): ?><div class="course-picker-options" id="course-picker-options">
+          <?php foreach($others as $other)render_teacher_course_link($other,$view,false); ?>
+        </div><?php endif; ?>
+      </div>
+      <?php if(count($others)>1): ?><div class="course-picker-arrows" hidden>
+        <?php foreach(['left'=>'Parcours précédents','right'=>'Parcours suivants'] as $side=>$label): ?><button type="button" aria-controls="course-picker-options" aria-label="<?=e(t($label))?>" title="<?=e(t($label))?>"><i class="bi bi-chevron-<?=$side?>" aria-hidden="true"></i></button><?php endforeach; ?>
+      </div><?php endif; ?>
+    </nav>
+    <?php
+}
+
+function render_teacher_course_link(array $course,string $view,bool $active): void
+{
+    $waiting=(int)($course['waiting_student_count']??0);
+    $params=['course'=>$course['id']];
+    if($view==='teacher')foreach(['sort','dir'] as $key)if(is_string($_GET[$key]??null))$params[$key]=$_GET[$key];
+    ?><a class="<?=$active?'active':''?>" href="<?=e(route($view,$params))?>" title="<?=e($course['title'])?>" <?=$active?'aria-current="page"':''?>>
+      <i class="course-dot" aria-hidden="true" style="--course:<?=e($course['accent'])?>"></i><span class="course-picker-title"><?=e($course['title'])?></span>
+      <?php if($view==='teacher'):
+          $count=(int)$course['student_count'];
+          $singular=$count===1 || ($count===0 && current_language()==='fr');
+          ?><span class="course-tab-meta"><small><?=e(t($singular?':count apprenant':':count apprenants',['count'=>$count]))?></small>
+        <?php if($waiting): $evaluations=!empty($course['waiting_evaluation_count']);$label=t($waiting===1?':count apprenant à confirmer':':count apprenants à confirmer',['count'=>$waiting]).($evaluations?' · '.t('Évaluations à confirmer'):''); ?><span class="course-waiting-badge<?=$evaluations?' has-evaluations':''?>" title="<?=e($label)?>" aria-label="<?=e($label)?>"><?=$waiting?></span><?php endif; ?>
+      </span><?php endif; ?>
+    </a><?php
 }
 
 function render_transfer_tools(string $view): void
@@ -212,11 +250,11 @@ function render_transfer_tools(string $view): void
     if($view==='page-edit'&&(int)($_GET['id']??0)>0){?><div class="transfer-panel compact"><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="export_page"><input type="hidden" name="page_id" value="<?=(int)$_GET['id']?>"><button class="btn btn-outline-secondary"><i class="bi bi-download"></i> <?=e(t('Exporter cette page en JSON'))?></button></form></div><?php return;}
 }
 
-function page_footer(string $view): void
+function page_footer(string $view,?array $course): void
 {
     $teacher=require_actor()['role']==='teacher';
     $studentParams=$teacher?[]:student_navigation_params();
-    ?></main><?php render_workspace_navigation($view,require_actor(),$studentParams,true); ?><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=131"></script><script src="assets/pdf-viewer.js?v=1"></script><script src="assets/messaging.js?v=8"></script><script src="assets/qcm-modes.js?v=8"></script><script src="assets/qcm-adaptive.js?v=13"></script><?php if($view==='page-edit'): ?><script src="assets/content-blocks.js?v=5"></script><?php endif; ?><?php if($view==='teacher'): ?><script src="assets/announcement-messages.js?v=3"></script><script src="assets/progress-export.js?v=1"></script><?php endif; ?><?php if(in_array($view,['students','teacher','student-detail'],true)): ?><script src="assets/student-admin.js?v=5"></script><?php endif; ?></body></html><?php
+    ?></main><?php render_workspace_navigation($view,require_actor(),$studentParams,$course,true); ?><script src="assets/vendor/bootstrap/bootstrap.bundle.min.js"></script><script src="assets/date-fields.js?v=2"></script><script src="assets/app.js?v=132"></script><script src="assets/pdf-viewer.js?v=1"></script><script src="assets/messaging.js?v=8"></script><script src="assets/qcm-modes.js?v=8"></script><script src="assets/qcm-adaptive.js?v=13"></script><?php if($view==='page-edit'): ?><script src="assets/content-blocks.js?v=5"></script><?php endif; ?><?php if($view==='teacher'): ?><script src="assets/announcement-messages.js?v=3"></script><script src="assets/progress-export.js?v=1"></script><?php endif; ?><?php if(in_array($view,['students','teacher','student-detail'],true)): ?><script src="assets/student-admin.js?v=5"></script><?php endif; ?></body></html><?php
 }
 
 function student_navigation_params(): array
@@ -441,13 +479,13 @@ function render_teacher_preview_banner(): void
     ?><section class="teacher-preview-banner"><i class="bi bi-mortarboard-fill" aria-hidden="true"></i><div><b><?=e(t('Aperçu apprenant'))?></b></div></section><?php
 }
 
-function view_teacher_preview(): void
+function view_teacher_preview(array $courses,?array $course): void
 {
-    [$courses,$course]=teacher_preview_context();if(!$course){?><div class="empty"><?=e(t('Aucun cours pour le moment.'))?></div><?php return;}
+    if(!$course){?><div class="empty"><?=e(t('Aucun cours pour le moment.'))?></div><?php return;}
     $items=all('SELECT pi.*,p.title,p.summary,p.status,p.estimated_minutes FROM pathway_items pi JOIN pages p ON p.id=pi.page_id WHERE pi.course_id=? AND NOT EXISTS(SELECT 1 FROM pathway_groups visibility_group WHERE visibility_group.id=pi.group_id AND visibility_group.is_visible=0) AND pi.access_mode<>\'none\' ORDER BY pi.position',[$course['id']]);
     $items=number_pathway_items_for_display(teacher_filter_pathway_items(db(),$items,(int)actor()['id']));
     render_teacher_preview_banner();
-    ?><section class="student-hero teacher-preview-hero"><div><?php course_switcher($courses,$course,'teacher-preview'); ?><p><?=e($course['description'])?></p></div></section>
+    if(trim((string)$course['description'])!==''): ?><section class="student-hero teacher-preview-hero"><div><p><?=e($course['description'])?></p></div></section><?php endif; ?>
     <?php $next=student_next_pathway_item($items);
     $featured=visible_featured_item($items,(int)($course['featured_item_id']??0));
     $openGroups=array_filter([$next['group_id']??null,$featured['group_id']??null]);
@@ -528,29 +566,15 @@ function view_rewards(): void
     ?><section class="reward-hero"><span>✦</span><div><strong><?=$r['total']?></strong><b><?=e(t('points cumulés'))?></b><small><?=e(t(':count encouragements reçus',['count'=>$r['count']]))?></small></div></section><div class="reward-types"><?php foreach($r['types'] as $type): ?><div style="--reward:<?=e($type['color'])?>"><span><?=e($type['icon'])?></span><b><?=e($type['name'])?></b><em><?=$type['points']?> pts</em></div><?php endforeach; ?></div><section><div class="section-title"><h2><?=e(t('Derniers encouragements'))?></h2></div><div class="reward-feed"><?php foreach($r['recent'] as $award): ?><article><span style="--reward:<?=e($award['color'])?>"><?=e($award['icon'])?></span><div><b><?=e($award['name'])?> · <?=format_signed_points((int)$award['points'])?></b><p><?=e($award['message']?:$award['page_title'])?></p><small><?=date_fr($award['awarded_at'],true)?></small></div></article><?php endforeach; ?><?php if(!$r['recent']): ?><div class="empty"><?=e(t('Les encouragements de votre enseignant apparaîtront ici.'))?></div><?php endif; ?></div></section><?php
 }
 
-function teacher_context(): array
+function teacher_context(bool $withCounts=true): array
 {
     $teacherId=(int)actor()['id'];
-    $courses=all("SELECT c.*,COALESCE(ca.last_accessed_at,0) AS last_accessed_at,
-        (SELECT COUNT(*) FROM enrollments e JOIN users s ON s.id=e.student_id WHERE e.course_id=c.id AND e.status='active' AND s.account_status='active') AS student_count,
-        (SELECT COUNT(DISTINCT pending.student_id)
-         FROM enrollments pending JOIN users pending_user ON pending_user.id=pending.student_id
-         WHERE pending.course_id=c.id AND pending.status='active' AND pending_user.account_status='active'
-           AND EXISTS(SELECT 1 FROM progress pending_progress
-             JOIN pathway_items pending_item ON pending_item.id=pending_progress.pathway_item_id
-             WHERE pending_progress.enrollment_id=pending.id
-               AND pending_progress.student_validated_at IS NOT NULL
-               AND pending_progress.teacher_validated_at IS NULL
-               AND pending_item.self_evaluation_enabled=1
-               AND pending_item.course_id=c.id
-               AND (pending_item.access_mode='all' OR (pending_item.access_mode='restricted' AND EXISTS(
-                 SELECT 1 FROM pathway_item_students pending_access
-                 WHERE pending_access.pathway_item_id=pending_item.id AND pending_access.student_id=pending.student_id))))
-        ) AS waiting_student_count
+    $countColumn=$withCounts?",(SELECT COUNT(*) FROM enrollments e JOIN users s ON s.id=e.student_id WHERE e.course_id=c.id AND e.status='active' AND s.account_status='active') AS student_count":'';
+    $courses=all("SELECT c.*,COALESCE(ca.last_accessed_at,0) AS last_accessed_at$countColumn
         FROM courses c LEFT JOIN course_accesses ca ON ca.course_id=c.id AND ca.user_id=?
         WHERE (c.teacher_id=? OR EXISTS(SELECT 1 FROM course_teachers ct WHERE ct.course_id=c.id AND ct.teacher_id=?))
           AND archived=0 ORDER BY COALESCE(ca.last_accessed_at,0) DESC,c.title",[$teacherId,$teacherId,$teacherId]);
-    foreach($courses as &$candidate){
+    if($withCounts)foreach($courses as &$candidate){
         $pending=course_pending_review_counts(db(),(int)$candidate['id']);
         $candidate['waiting_student_count']=$pending['students'];
         $candidate['waiting_evaluation_count']=array_sum($pending['evaluations_by_student']);
@@ -570,9 +594,9 @@ function teacher_context(): array
     return[$courses,$course];
 }
 
-function view_teacher(): void
+function view_teacher(array $courses,?array $course): void
 {
-    [$courses,$course]=teacher_context(); if(!$course)return;
+    if(!$course)return;
     $students=course_progress_students(db(),(int)$course['id']);
     $sort=in_array((string)($_GET['sort']??''),['name','progress','averages','activity','waiting','points'],true)?(string)$_GET['sort']:'name';
     $direction=in_array((string)($_GET['dir']??''),['asc','desc'],true)?(string)$_GET['dir']:($sort==='name'?'asc':'desc');
@@ -598,7 +622,6 @@ function view_teacher(): void
     ?>
     <section class="teacher-heading dashboard-heading"><div><h1><?=e(t('Tableau de bord'))?></h1><p><?=e($course['title'])?></p></div><div class="dashboard-actions"><a class="dashboard-organize" href="<?=e(route('pathway',['course'=>$course['id']]))?>"><i class="bi bi-signpost-split" aria-hidden="true"></i> <?=e(t('Organiser le parcours'))?></a><?php render_teacher_actions_menu(); ?></div></section>
     <?php render_teacher_calendar($course); ?>
-    <div class="course-tabs"><?php foreach($courses as $c): $waitingStudents=(int)$c['waiting_student_count'];$waitingLabel=$waitingStudents===1?t(':count apprenant à confirmer',['count'=>$waitingStudents]):t(':count apprenants à confirmer',['count'=>$waitingStudents]); ?><a class="<?=$c['id']===$course['id']?'active':''?>" href="<?=route('teacher',['course'=>$c['id']])?>"><i style="--course:<?=e($c['accent'])?>"></i><?=e($c['title'])?><span class="course-tab-meta"><small><?=e(t(':count apprenants',['count'=>$c['student_count']]))?></small><?php if($waitingStudents>0): ?><span class="course-waiting-badge<?=$c['waiting_evaluation_count']?' has-evaluations':''?>" title="<?=e($waitingLabel.($c['waiting_evaluation_count']?' · '.t('Évaluations à confirmer'):''))?>" aria-label="<?=e($waitingLabel.($c['waiting_evaluation_count']?' · '.t('Évaluations à confirmer'):''))?>"><?=$waitingStudents?></span><?php endif; ?></span></a><?php endforeach; ?></div>
     <section class="metrics"><div><span><?=e(t('Progression moyenne'))?></span><b><?=count($students)?round(array_sum(array_map(fn($s)=>$s['total']?$s['done']/$s['total']*100:0,$students))/count($students)):0?>% / <strong title="<?=e(t('Moyenne pondérée des évaluations'))?> /10"><?=$evaluationAverage===null?'—':e(number_format($evaluationAverage,2,',',''))?></strong></b></div><div class="attention <?=$waiting?'':'complete'?>"><span><?=e(t('À confirmer'))?></span><b><?=$waiting?></b></div><div><span><?=e(t('Prochaine évaluation'))?></span><b><?=e(date_fr(one("SELECT MIN(deadline) AS d FROM pathway_items WHERE course_id=? AND is_evaluation=1 AND deadline>=date('now')",[$course['id']])['d']??null))?></b></div></section>
     <section class="student-progress" data-student-progress><div class="section-title"><div><h2><button class="student-progress-toggle" type="button" aria-expanded="false" aria-controls="student-progress-content" data-student-progress-toggle><i class="bi bi-chevron-right" aria-hidden="true"></i><span><?=e(t('Progression des apprenants'))?></span></button></h2></div></div><div class="student-table" id="student-progress-content" hidden><div class="table-head"><span><?php $sortHeading('name',t('Apprenant')); ?></span><span><?php $sortHeading('progress',t('Progression')); ?></span><span><?php $sortHeading('averages',t('Moyennes')); ?></span><span><?php $sortHeading('activity',t('Dernière activité')); ?></span><span><?php $sortHeading('waiting',t('À confirmer')); ?></span><span><?php $sortHeading('points',t('Encouragements')); ?></span><span></span></div><?php foreach($students as $s): $pct=$s['total']?round($s['done']/$s['total']*100):0; ?><a class="student-row" href="<?=route('student-detail',['enrollment'=>$s['enrollment_id']])?>"><span class="student-name"><i class="avatar" style="--avatar:<?=e($s['color'])?>"><?=e($s['initials'])?></i><b><?=e($s['name'])?></b></span><span class="row-progress"><i><em style="width:<?=$pct?>%"></em></i><b><?=$s['done']?>/<?=$s['total']?></b></span><span class="student-averages" data-label="<?=e(t('Moyennes'))?>"><span title="<?=e(t('Moyenne pondérée des évaluations'))?> /10"><?=$s['evaluation_average']===null?'—':e(number_format($s['evaluation_average'],1,',',''))?></span><span aria-hidden="true"> | </span><span title="<?=e(t('Moyenne des autoévaluations'))?> /3"><?=$s['self_average']===null?'—':e(number_format($s['self_average'],1,',',''))?></span></span><span class="student-last-activity"><i class="bi bi-clock-history" aria-hidden="true"></i><?=e(learning_activity_datetime_label($s['last_activity_at']??null))?></span><span class="waiting-count <?=$s['waiting_evaluations']?'has-evaluations':($s['waiting']?'has-waiting':'')?>" title="<?=e(t(':total à confirmer, dont :evaluations évaluation(s)',['total'=>$s['waiting'],'evaluations'=>$s['waiting_evaluations']]))?>" aria-label="<?=e(t(':total à confirmer, dont :evaluations évaluation(s)',['total'=>$s['waiting'],'evaluations'=>$s['waiting_evaluations']]))?>"><?=$s['waiting']?></span><span class="student-points">✦ <?=$s['points']?></span><strong>›</strong></a><?php endforeach; ?></div></section>
     <?php render_progress_export_modal($course,$students); render_teacher_message_actions($course,$students); render_student_admin_modals($courses,[],(int)$course['id']); ?>
@@ -1108,10 +1131,9 @@ function render_pathway_menu_items(array $actions): void
     foreach($actions as $action): ?><li><?php if(isset($action['href'])): ?><a class="dropdown-item" href="<?=e($action['href'])?>"><?php else: ?><button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="<?=e($action['modal'])?>"><?php endif; ?><i class="bi <?=e($action['icon'])?>" aria-hidden="true"></i><span><?=e($action['label'])?></span><?php if(isset($action['href'])): ?></a><?php else: ?></button><?php endif; ?></li><?php endforeach;
 }
 
-function view_pathway(): void
+function view_pathway(array $courses,?array $course): void
 {
     $teacherId=(int)actor()['id'];
-    [$courses,$course]=teacher_context();
     $archived=all('SELECT * FROM courses WHERE teacher_id=? AND archived=1 ORDER BY title',[$teacherId]);
     ?><section class="teacher-heading"><div><p class="eyebrow"><?=e(t('Conception pédagogique'))?></p><h1><?=e(t('Cours, parcours & référentiel'))?></h1><p><?=e(t('Organisez les étapes, archivez un ancien parcours ou repartez d’une copie.'))?></p></div><div class="dropdown pathway-actions-menu"><button class="btn btn-light pathway-actions-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?=e(t('Actions des parcours'))?>" title="<?=e(t('Actions des parcours'))?>"><i class="bi bi-three-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end"><?php render_pathway_menu_items([
         ['label'=>'Nouveau parcours','icon'=>'bi-plus-circle','modal'=>'#pathway-create-modal'],
@@ -1148,7 +1170,7 @@ function view_pathway(): void
         $courseActions[]=['label'=>'Archiver','icon'=>'bi-archive','modal'=>'#pathway-archive-modal'];
         $courseActions[]=['label'=>'Paramètres du parcours','icon'=>'bi-pencil-square','modal'=>'#pathway-identity-modal'];
     }
-    ?><div class="course-tabs compact"><?php foreach($courses as $candidate): ?><a class="<?=$candidate['id']===$course['id']?'active':''?>" href="<?=route('pathway',['course'=>$candidate['id']])?>"><i style="--course:<?=e($candidate['accent'])?>"></i><?=e($candidate['title'])?></a><?php endforeach; ?></div>
+    ?>
     <section class="course-management"><div class="course-management-copy"><p class="eyebrow"><?=e(t('Gestion du parcours'))?></p><div class="course-management-title"><h2><?=e($course['title'])?></h2><div class="dropdown pathway-actions-menu"><button class="btn btn-light pathway-actions-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?=e(t('Actions du parcours'))?>" title="<?=e(t('Actions du parcours'))?>"><i class="bi bi-three-dots-vertical"></i></button><ul class="dropdown-menu dropdown-menu-end"><?php render_pathway_menu_items($courseActions); ?></ul></div></div><?php if(!$isOwner): ?><p><?=e(t('Vous collaborez à ce parcours et à toutes les pages qui lui sont rattachées.'))?></p><?php endif; ?></div></section>
     <div class="modal fade" id="pathway-announcement-modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="create_announcement"><input type="hidden" name="course_id" value="<?=$course['id']?>"><div class="modal-header"><h2 class="modal-title fs-4"><i class="bi bi-bell"></i> <?=e(t('Publier une annonce'))?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?=e(t('Fermer'))?>"></button></div><div class="modal-body"><label class="field"><span><?=e(t('Titre'))?></span><input name="title" required maxlength="160"></label><label class="field"><span><?=e(t('Message'))?></span><textarea name="body" rows="7" required maxlength="5000" placeholder="<?=e(t('Vous pouvez utiliser la mise en forme Markdown.'))?>"></textarea></label></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><?=e(t('Annuler'))?></button><button class="btn btn-primary"><?=e(t('Publier'))?></button></div></form></div></div></div>
     <div class="modal fade" id="pathway-summary-modal" tabindex="-1" aria-labelledby="pathway-summary-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-4" id="pathway-summary-title"><?=e(t('Vue synthétique du parcours'))?></h2><button class="btn-close" data-bs-dismiss="modal" aria-label="<?=e(t('Fermer'))?>"></button></div><div class="modal-body"><p><?=e(t('Choisir le format d’export'))?></p><div class="d-flex gap-3 flex-wrap"><a class="button primary" href="<?=e(route('pdf-download',['type'=>'course','id'=>$course['id']]))?>"><i class="bi bi-file-earmark-pdf me-2" aria-hidden="true"></i> PDF</a><a class="button secondary" href="<?=e(route('course-document',['id'=>$course['id']]))?>"><i class="bi bi-file-earmark-word me-2" aria-hidden="true"></i> DOCX</a></div></div></div></div></div>
