@@ -1589,29 +1589,25 @@ document.querySelectorAll('[data-highlights]').forEach((section) => {
   update();
 });
 
-const coursePager = document.querySelector('.course-picker-arrows');
-if (coursePager) {
-  const options = document.getElementById('course-picker-options');
-  const [previous, next] = coursePager.querySelectorAll('button');
-  const narrow = matchMedia('(max-width:850px)');
-  const updateButtons = () => {
-    previous.disabled = options.scrollLeft <= 2;
-    next.disabled = options.scrollLeft + options.clientWidth >= options.scrollWidth - 2;
-  };
-  for (const [button, direction] of [[previous, -1], [next, 1]]) {
-    button.addEventListener('click', () => {
-      options.scrollBy({left: direction * options.clientWidth,
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
-    });
-  }
-  options.addEventListener('scroll', updateButtons, {passive:true});
-  const picker = coursePager.closest('.teacher-course-picker');
-  const fit = () => {
-    coursePager.hidden = true;
-    if (narrow.matches && options.scrollWidth > options.clientWidth + 2) coursePager.hidden = false;
-    updateButtons();
-  };
-  if ('ResizeObserver' in window) new ResizeObserver(fit).observe(picker);
-  else window.addEventListener('resize', fit);
-  fit();
+const courseMenu = document.querySelector('.course-picker-menu');
+if (courseMenu) {
+  const mobile = matchMedia('(max-width:850px)');
+  const setLayout = () => { courseMenu.open = !mobile.matches; };
+  setLayout();
+  mobile.addEventListener('change', setLayout);
+  window.addEventListener('pageshow', event => { if (event.persisted) setLayout(); });
+
+  document.addEventListener('click', event => {
+    if (mobile.matches && courseMenu.open && !courseMenu.contains(event.target)) courseMenu.open = false;
+  });
+  courseMenu.addEventListener('focusout', event => {
+    if (mobile.matches && event.relatedTarget && !courseMenu.contains(event.relatedTarget)) courseMenu.open = false;
+  });
+  courseMenu.addEventListener('keydown', event => {
+    if (mobile.matches && courseMenu.open && event.key === 'Escape') {
+      event.preventDefault();
+      courseMenu.open = false;
+      courseMenu.querySelector('summary').focus();
+    }
+  });
 }

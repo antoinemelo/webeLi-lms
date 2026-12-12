@@ -340,8 +340,6 @@ return [
     'Je peux expliquer'=>['en'=>'I can explain','de'=>'Ich kann es erklären','it'=>'So spiegare','es'=>'Puedo explicarlo'],
     'Expert'=>['en'=>'Expert','de'=>'Experte','it'=>'Esperto','es'=>'Experto'],
     'Changer de parcours'=>['en'=>'Switch learning path','de'=>'Lernpfad wechseln','it'=>'Cambia percorso','es'=>'Cambiar de itinerario'],
-    'Parcours précédents'=>['en'=>'Previous learning paths','de'=>'Vorherige Lernpfade','it'=>'Percorsi precedenti','es'=>'Itinerarios anteriores'],
-    'Parcours suivants'=>['en'=>'Next learning paths','de'=>'Weitere Lernpfade','it'=>'Percorsi successivi','es'=>'Itinerarios siguientes'],
     'Changer de cours'=>['en'=>'Change course','de'=>'Kurs wechseln','it'=>'Cambia corso','es'=>'Cambiar curso'],
     'Aucun cours pour le moment.'=>['en'=>'No courses yet.','de'=>'Noch keine Kurse.','it'=>'Nessun corso per ora.','es'=>'Aún no hay cursos.'],
     'Parcours terminé !'=>['en'=>'Learning path completed!','de'=>'Lernpfad abgeschlossen!','it'=>'Percorso completato!','es'=>'¡Itinerario completado!'],
