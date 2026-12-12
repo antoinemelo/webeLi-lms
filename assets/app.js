@@ -1589,6 +1589,32 @@ document.querySelectorAll('[data-highlights]').forEach((section) => {
   update();
 });
 
+const headerActions = document.querySelector('.topbar .header-actions');
+const pageActions = document.querySelector('[data-page-actions]');
+if (headerActions && pageActions) {
+  const menu = pageActions.querySelector('.dropdown-menu');
+  const toggle = pageActions.querySelector('[data-bs-toggle="dropdown"]');
+  const desktop = matchMedia('(min-width:851px)');
+  const placeActions = () => {
+    if (desktop.matches) {
+      const hadFocus = pageActions.contains(document.activeElement);
+      window.bootstrap?.Dropdown.getInstance(toggle)?.hide();
+      headerActions.append(...menu.children);
+      headerActions.hidden = false;
+      pageActions.hidden = true;
+      if (hadFocus) headerActions.querySelector('button,a')?.focus();
+    } else {
+      const hadFocus = headerActions.contains(document.activeElement);
+      menu.append(...headerActions.children);
+      headerActions.hidden = true;
+      pageActions.hidden = false;
+      if (hadFocus) toggle.focus();
+    }
+  };
+  placeActions();
+  desktop.addEventListener('change', placeActions);
+}
+
 const courseMenu = document.querySelector('.course-picker-menu');
 if (courseMenu) {
   const mobile = matchMedia('(max-width:850px)');

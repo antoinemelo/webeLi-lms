@@ -76,7 +76,7 @@ Le volet **Invitation au parcours** de cette fenêtre donne aussi le code et le 
 
 ### Rejoindre un cours avec une invitation
 
-Chaque parcours actif possède un code unique et un lien d’invitation. L’enseignant les trouve dans **Apprenants**, depuis le menu à trois points de **Apprenants & inscriptions**, puis **Invitation au parcours**, et peut les copier en un clic.
+Chaque parcours actif possède un code unique et un lien d’invitation. L’enseignant les trouve dans **Apprenants**, avec **Invitation au parcours** dans la barre du haut sur ordinateur ou dans le menu **⋮** sur téléphone, et peut les copier en un clic.
 
 - un apprenant déjà connecté confirme le cours puis le rejoint immédiatement ;
 - un apprenant qui ouvre le lien sans compte peut créer son compte, saisir ses informations et valider son courriel ; son inscription au cours est alors déjà préparée ;
@@ -107,7 +107,7 @@ La carte entière est cliquable. Sa zone violette occupe toute sa largeur et aff
 
 Lorsqu’une étape visible a été ajoutée, déplacée ou modifiée, lorsqu’un type d’acquis a changé à la suite d’une confirmation ou d’une notation enseignante, ou lorsqu’un encouragement a été attribué depuis la connexion précédente, un encadré **Depuis la dernière visite** apparaît avec des liens directs vers les éléments concernés. Les ajouts, les mises à jour, les types d’acquis concernés (compétences, objectifs ou évaluations) et les encouragements y sont distingués, sans révéler le détail des acquis modifiés. L’encadré est propre à chaque apprenant et à chaque parcours, et reste visible pendant toute la session. À la connexion suivante, le repère est réinitialisé : seul l’intervalle entre les deux dernières connexions est conservé, sans journal durable des changements. Aucune liste n’est affichée lors de la toute première connexion.
 
-Les parcours sont classés du plus récemment consulté au plus ancien. Les quatre premiers apparaissent côte à côte ; s’il y en a davantage, les suivants sont accessibles avec le bouton à trois points verticaux placé à droite.
+Sur ordinateur, l’en-tête affiche les quatre parcours les plus récemment consultés. Le menu **⋮** donne accès aux suivants. Sur téléphone, touchez le nom du parcours actif sous le logo pour déplier la liste verticale. Si vous suivez un seul parcours, son nom apparaît directement sous **Mon évolution** dans Parcours et Encouragements, et sous **Mes évaluations** dans Acquis.
 
 ### Réaliser une étape
 
@@ -161,7 +161,7 @@ Pour créer un accès, l’enseignant renseigne :
 
 Le code personnel est prévisualisé pendant la saisie. Après création, il apparaît dans l’annuaire et un email de bienvenue est préparé dans la boîte de notifications.
 
-Le menu à trois points de **Apprenants & inscriptions** ouvre **Nouvel accès**, **Inscription groupée**, **Invitation au parcours** et l’import/export. La recherche accepte le nom, le prénom et le courriel ; les filtres limitent l’annuaire par groupe ou parcours. La recherche et les filtres, seuls ou combinés, sont retrouvés au retour dans cette page. Ils sont mémorisés dans le navigateur pour le compte connecté, y compris après une déconnexion ; les comptes conservent des choix distincts. Une inscription déjà existante n’est pas dupliquée.
+Dans **Apprenants & inscriptions**, la barre du haut sur ordinateur et le menu **⋮** sur téléphone permettent d’ajouter un suivi, d’inviter ou d’inscrire des apprenants et d’importer ou exporter leurs fiches. La recherche accepte le nom, le prénom et le courriel ; les filtres limitent l’annuaire par groupe ou parcours. La recherche et les filtres, seuls ou combinés, sont retrouvés au retour dans cette page. Ils sont mémorisés dans le navigateur pour le compte connecté, y compris après une déconnexion ; les comptes conservent des choix distincts. Une inscription déjà existante n’est pas dupliquée.
 
 Une adresse électronique secondaire privée peut être ajoutée à la fiche d’un apprenant. Seuls les enseignants autorisés et le superadmin peuvent la voir ou la modifier. Lorsqu’elle est renseignée, sa mise à jour est intégrée à la partie **Admin** de la fiche.
 
@@ -192,7 +192,7 @@ Sous le titre du tableau de bord, le **Calendrier des échéances** rassemble le
 
 Le tableau de bord affiche la progression moyenne, le nombre de validations en attente et la prochaine évaluation. La case **Progression moyenne** présente le pourcentage de progression puis la moyenne des notes sur 10 (par exemple **61% / 7,00**). Chaque apprenant actif du cours compte à parts égales, à partir de sa moyenne pondérée des évaluations suivies. Les apprenants sans note sont exclus du calcul ; un tiret apparaît si aucune note n’est disponible. La liste des apprenants montre leur avancement, les confirmations attendues et leur score de rewards. Après **Progression**, la colonne **Moyennes** présente la moyenne pondérée des évaluations sur 10 puis la moyenne simple des niveaux autoévalués sur 3, chacune au dixième (par exemple **7,0 | 2,5**). Les calculs portent sur les étapes suivies du cours ; seules les autoévaluations remises et encore activées sont retenues. Une valeur absente est indiquée par **—**. Le tri **Moyennes** compare d’abord les notes d’évaluation, puis les niveaux autoévalués. Une évaluation QCM rejoint **À confirmer** lorsque tous les QCM de l’étape ont été remis ; l’étape n’est comptée qu’une fois, même si elle contient plusieurs QCM. Le compteur de chaque apprenant additionne les autoévaluations et les évaluations prêtes à corriger, y compris les travaux remis. Son carré est rouge pastel dès qu’au moins une évaluation est en attente ; il reste orangé pour les autres confirmations. Le compteur de la tuile du parcours suit la même règle : rouge pastel dès qu’un apprenant a une évaluation à confirmer. Son nombre reste celui des apprenants ayant une confirmation en attente. Le survol indique le nombre d’évaluations dans le total.
 
-Une annonce globale du parcours s’adresse à tous ses apprenants actifs. Pour choisir les destinataires, utiliser **Courriel / Annonce** dans le menu Actions à trois points du tableau de bord. Ce menu regroupe aussi les modèles, Correspondance, Réunion, Paiement et Notifications ; ses entrées sont triées selon la langue affichée.
+Une annonce globale du parcours s’adresse à tous ses apprenants actifs. Pour choisir les destinataires, utiliser **Courriel / Annonce** dans la barre du haut du tableau de bord sur ordinateur ou dans le menu **⋮** sur téléphone. Les actions, dont les modèles, Correspondance, Réunion, Paiement et Notifications, sont triées selon la langue affichée.
 
 La fenêtre d’envoi permet de choisir un modèle personnel, d’adapter le titre et le contenu Markdown et de sélectionner un ou plusieurs apprenants. Les modèles sont disponibles dans tous les parcours de leur auteur et acceptent `{prenom}`, `{nom}` et `{cours}` ; aucun prénom ni signature n’est ajouté automatiquement. Pour chaque apprenant, sa deuxième adresse peut être cochée : elle figure alors en CC dans son unique courriel. L’enseignant reçoit un seul récapitulatif de l’envoi groupé, avec le titre, le contenu original (variables conservées) et la liste des destinataires et CC. Ce récapitulatif ne confirme pas la livraison des messages.
 
@@ -220,7 +220,7 @@ Le menu du profil propose **Guide d’utilisation**, juste sous **Modifier mon p
 
 ### Exporter la progression des apprenants
 
-Dans le **Tableau de bord**, accessible par le logo liike (`?view=teacher`), ouvrir le menu **⋮** en haut à droite du titre, puis **Exporter la progression**. La même fenêtre regroupe les formats **CSV** et **PDF**, les modes **Récapitulatif** et **Détaillé**, ainsi que les noms des apprenants actifs du parcours sélectionné. Tous sont cochés initialement ; la recherche, les cases individuelles et la sélection globale permettent de préparer un sous-ensemble. Le bouton unique **Exporter** lance le téléchargement.
+Dans le **Tableau de bord**, accessible par le logo liike (`?view=teacher`), choisir **Exporter la progression** dans la barre du haut sur ordinateur ou dans le menu **⋮** sur téléphone. La même fenêtre regroupe les formats **CSV** et **PDF**, les modes **Récapitulatif** et **Détaillé**, ainsi que les noms des apprenants actifs du parcours sélectionné. Tous sont cochés initialement ; la recherche, les cases individuelles et la sélection globale permettent de préparer un sous-ensemble. Le bouton unique **Exporter** lance le téléchargement.
 
 | Mode | CSV | PDF |
 |---|---|---|
@@ -239,7 +239,7 @@ Dans **Apprenants**, le statut actif/inactif apparaît à côté des initiales. 
 
 Dans **Admin → Informations**, l’enseignant autorisé peut modifier le prénom, le nom, le courriel et le groupe classe. Le code de connexion reste stable. Le téléphone est consultable, mais seul l’apprenant le modifie depuis son profil. Une modification concurrente est signalée sans écrasement. Si le courriel d’un compte encore en attente est corrigé, un nouveau lien de validation est envoyé à cette adresse.
 
-**Ajouter un suivi** enregistre une Réunion (y compris une discussion), une Correspondance ou un Paiement pour un ou plusieurs apprenants. Ces actions sont également accessibles depuis le menu Actions du tableau de bord. Le compte rendu commun comporte une date et une heure, un titre de 160 caractères maximum, un contenu Markdown de 5 000 caractères maximum et, facultativement, un parcours. Il peut reprendre un modèle. Son enregistrement n’envoie pas de courriel ; Paiement est une catégorie de compte rendu, sans transaction financière.
+**Ajouter un suivi** enregistre une Réunion (y compris une discussion), une Correspondance ou un Paiement pour un ou plusieurs apprenants. Ces actions sont également accessibles depuis le tableau de bord, dans la barre du haut sur ordinateur et dans le menu **⋮** sur téléphone. Le compte rendu commun comporte une date et une heure, un titre de 160 caractères maximum, un contenu Markdown de 5 000 caractères maximum et, facultativement, un parcours. Il peut reprendre un modèle. Son enregistrement n’envoie pas de courriel ; Paiement est une catégorie de compte rendu, sans transaction financière.
 
 L’historique réunit les comptes rendus et les annonces ciblées accessibles à l’enseignant, par pages de 50 éléments. L’auteur peut modifier ou supprimer un compte rendu pour tous ses participants. Chaque suivi présente son type, la date et l’heure renseignées dans la fiche (et non celles de sa saisie), puis son auteur. Cette date sert aussi au classement chronologique et aux exports PDF / Markdown. Les annonces conservent leur date de création. Les **Autres participants** actifs sont indiqués lorsqu’il y en a, puis **Concerne** : parcours / titre (ou seulement le titre). Un chevron ouvre le contenu ; une modification est indiquée en italique.
 
@@ -333,7 +333,7 @@ Dans une étape ordinaire, l’apprenant voit son résultat et peut recommencer.
 
 Dans **Acquis → Évaluation**, une évaluation masquée reste présente pour assurer la continuité du suivi. Tant qu’elle n’est ni accessible ni notée, son vrai titre est remplacé par **Évaluation à venir**.
 
-La recherche porte sur le titre, le résumé, les tags, les objectifs et le nom du propriétaire ou de l’auteur connu d’une copie. Les listes permettent aussi de filtrer directement par statut, tag ou objectif. Le bouton à trois points, à droite du titre **Bibliothèque de contenus**, permet de créer une nouvelle page ou d’importer une page JSON dans une fenêtre dédiée. Dans l’éditeur, un rond orange apparaît à droite de **Modifier le contenu** dès qu’un changement local n’est pas encore enregistré. Chaque enseignant accède à ses contenus ainsi qu’aux contenus partagés auxquels il est autorisé à contribuer ; le filtre initial affiche uniquement ses propres contenus.
+La recherche porte sur le titre, le résumé, les tags, les objectifs et le nom du propriétaire ou de l’auteur connu d’une copie. Les listes permettent aussi de filtrer directement par statut, tag ou objectif. Dans la **Bibliothèque de contenus**, **Nouvelle page** et **Importer une page JSON** se trouvent dans la barre du haut sur ordinateur et dans le menu **⋮** sur téléphone. Dans l’éditeur, un rond orange apparaît à droite de **Modifier le contenu** dès qu’un changement local n’est pas encore enregistré. Chaque enseignant accède à ses contenus ainsi qu’aux contenus partagés auxquels il est autorisé à contribuer ; le filtre initial affiche uniquement ses propres contenus.
 
 Le choix **Brouillon / Prêt à utiliser** et le bouton **Enregistrer** restent visibles dans une barre persistante au-dessus des réglages pendant le défilement des blocs. **Enregistrer** sauvegarde sans envoyer de courriel. Le lien **Enregistrer et prévenir des modifications**, sous le statut et le bouton, sauvegarde puis prépare un courriel par apprenant actif ayant accès à la page. On peut donc enregistrer plusieurs corrections, puis prévenir une seule fois, même si la dernière version est déjà sauvegardée. Une erreur ou un conflit de sauvegarde empêche cet envoi. Les modifications restent signalées dans **Depuis la dernière visite** côté apprenant. Une page en brouillon ou hors parcours reste invisible dans le chemin de travail des apprenants.
 
@@ -522,7 +522,7 @@ L’icône de chapeau ouvre **Aperçu apprenant** (`?view=teacher-preview`). Les
 
 #### Importer et exporter un parcours
 
-Dans l’onglet **Parcours**, le bouton à trois points situé à droite du titre regroupe l’import/export, l’archivage, la modification du nom et du code, la duplication et la gestion de l’équipe enseignante. Chaque action s’ouvre dans une fenêtre dédiée. L’import/export produit un JSON versionné. L’export peut inclure ou omettre les compétences et types de rewards ; les objectifs proviennent des pages. Il contient les étapes et les références stables des pages, mais jamais les pages elles-mêmes.
+Dans **Parcours**, la barre du haut sur ordinateur et le menu **⋮** du titre sur téléphone proposent **Importer un parcours** et **Nouveau parcours**. Le menu du parcours sélectionné regroupe notamment l’export, l’archivage, la modification du nom et du code, la duplication et la gestion de l’équipe enseignante. Chaque action s’ouvre dans une fenêtre dédiée. L’import/export produit un JSON versionné. L’export peut inclure ou omettre les compétences et types de rewards ; les objectifs proviennent des pages. Il contient les étapes et les références stables des pages, mais jamais les pages elles-mêmes.
 
 À l’import :
 
@@ -535,7 +535,7 @@ Le menu à trois points de **Gestion du parcours** propose une seule entrée **V
 
 ### Importer et exporter les apprenants
 
-Le bouton à trois points situé à droite du titre **Apprenants & inscriptions** regroupe le nouvel accès, l’inscription groupée et l’import/export des apprenants dans des fenêtres dédiées. L’import/export contient les profils et leurs inscriptions aux parcours de l’enseignant. Aucun mot de passe, jeton ou secret de session n’est exporté.
+Dans **Apprenants & inscriptions**, choisissez **Importer ou exporter les apprenants** depuis la barre du haut sur ordinateur ou le menu **⋮** sur téléphone. L’import/export contient les profils et leurs inscriptions aux parcours de l’enseignant. Aucun mot de passe, jeton ou secret de session n’est exporté.
 
 Un import conserve le numéro de téléphone des apprenants déjà présents : sa modification reste réservée à l’apprenant. Le mode **Modifier/créer** conserve les autres inscriptions existantes. Le mode **Écraser** remplace, pour chaque apprenant importé, ses inscriptions aux parcours de l’enseignant. Un parcours référencé mais absent bloque entièrement l’import. Un fichier peut contenir au maximum **500 apprenants** et peser jusqu’à **25 Mo**.
 

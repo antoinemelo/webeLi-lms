@@ -252,9 +252,4 @@ if ($user['role'] === 'teacher' && (int)($user['is_superadmin'] ?? 0) === 1) $al
 if (!in_array($view, $allowed, true)) {
     $view = $user['role'] === 'teacher' ? 'teacher' : 'student';
 }
-if($view==='announcements'&&$user['role']==='student'&&(int)($_GET['announcement']??0)<1){
-    [, $announcementCourse]=student_context();
-    if($announcementCourse)mark_course_announcements_read(db(),(int)$announcementCourse['id'],(int)$user['id']);
-}
-
 render_app($view);
