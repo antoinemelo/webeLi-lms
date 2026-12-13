@@ -12,7 +12,7 @@ return [
     'Icônes'=>['en'=>'Icons','de'=>'Symbole','it'=>'Icone','es'=>'Iconos'],
     'Icône du parcours'=>['en'=>'Learning path icon','de'=>'Lernpfadsymbol','it'=>'Icona del percorso','es'=>'Icono del itinerario'],
     'Automatique'=>['en'=>'Automatic','de'=>'Automatisch','it'=>'Automatica','es'=>'Automático'],
-    'Catalogue Phosphor'=>['en'=>'Phosphor catalogue','de'=>'Phosphor-Katalog','it'=>'Catalogo Phosphor','es'=>'Catálogo Phosphor'],
+    'Catalogue'=>['en'=>'Catalogue','de'=>'Katalog','it'=>'Catalogo','es'=>'Catálogo'],
     'Rechercher une icône'=>['en'=>'Search icons','de'=>'Symbol suchen','it'=>'Cerca un’icona','es'=>'Buscar un icono'],
     'Aucune icône trouvée.'=>['en'=>'No icons found.','de'=>'Keine Symbole gefunden.','it'=>'Nessuna icona trovata.','es'=>'No se encontraron iconos.'],
     'Impossible de charger le catalogue.'=>['en'=>'The catalogue could not be loaded.','de'=>'Der Katalog konnte nicht geladen werden.','it'=>'Impossibile caricare il catalogo.','es'=>'No se pudo cargar el catálogo.'],

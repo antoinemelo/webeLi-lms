@@ -1077,10 +1077,10 @@ h1{font-size:2.25rem}
 .icon-paging button:disabled { opacity: .4; }
 #pathway-identity-modal .modal-content > form { display: flex; flex-direction: column; min-height: 0; }
 .pathway-add { scroll-margin-top: 6rem; }
-.pathway-add > summary { display: flex; align-items: center; gap: .65rem; list-style: none; }
-.pathway-add > summary::-webkit-details-marker { display: none; }
-.pathway-add > summary::before { content: ''; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
-.pathway-add[open] > summary::before { transform: rotate(45deg); }
+:is(.pathway-add,[data-icon-library]) > summary { display: flex; align-items: center; gap: .65rem; list-style: none; }
+:is(.pathway-add,[data-icon-library]) > summary::-webkit-details-marker { display: none; }
+:is(.pathway-add,[data-icon-library]) > summary::before { content: ''; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+:is(.pathway-add,[data-icon-library])[open] > summary::before { transform: rotate(45deg); }
 @media (min-width: 851px) {
   body:is(.teacher-mode,.student-mode) { --rail-width: clamp(11.5rem, 16vw, 13.25rem); }
   .workspace-rail {

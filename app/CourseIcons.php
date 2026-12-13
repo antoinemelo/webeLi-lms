@@ -56,7 +56,7 @@ function render_course_icon_field(array $course): void
           <?php foreach($suggestions as $key=>$label): ?><option value="<?=e($key)?>" data-glyph="<?=course_icon_catalog()[$key][0]?>" <?=$current===$key?'selected':''?>><?=e(t($label))?></option><?php endforeach; ?>
         </select>
       </div>
-      <details data-icon-library hidden><summary><?=e(t('Catalogue Phosphor'))?> (<?=count(course_icon_catalog())?>)</summary>
+      <details data-icon-library hidden><summary><?=e(t('Catalogue'))?> (<?=count(course_icon_catalog())?>)</summary>
         <label class="field"><span><?=e(t('Rechercher une icône'))?></span><input type="search" data-icon-search></label>
         <div class="icon-results" data-icon-results></div>
         <div class="icon-paging"><button type="button" data-icon-prev aria-label="<?=e(t('Précédent'))?>"><i class="bi bi-chevron-left"></i></button>
