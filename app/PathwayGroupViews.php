@@ -46,5 +46,5 @@ function render_pathway_group_choice(array $item,array $groups,string $token): v
 
 function render_pathway_group_add(int $courseId,string $token): void
 {
-    ?><details class="add-panel pathway-group-add"><summary>＋ <?=e(t('Ajouter un regroupement'))?></summary><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="save_pathway_group"><input type="hidden" name="operation" value="create"><input type="hidden" name="course_id" value="<?=$courseId?>"><input type="hidden" name="structure_token" value="<?=e($token)?>"><label class="field"><span><?=e(t('Titre du regroupement'))?></span><input name="title" required maxlength="120"></label><button class="button primary"><?=e(t('Ajouter'))?></button></form></details><?php
+    ?><details id="pathway-add-group" class="add-panel pathway-add pathway-group-add"><summary><?=e(t('Ajouter un regroupement'))?></summary><form method="post"><?=csrf_field()?><input type="hidden" name="action" value="save_pathway_group"><input type="hidden" name="operation" value="create"><input type="hidden" name="course_id" value="<?=$courseId?>"><input type="hidden" name="structure_token" value="<?=e($token)?>"><label class="field"><span><?=e(t('Titre du regroupement'))?></span><input name="title" required maxlength="120"></label><button class="button primary"><?=e(t('Ajouter'))?></button></form></details><?php
 }

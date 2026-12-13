@@ -1589,30 +1589,78 @@ document.querySelectorAll('[data-highlights]').forEach((section) => {
   update();
 });
 
+const railHandle = document.querySelector('.rail-handle');
+const railStyle = document.querySelector('.rail-style');
+if (railHandle && railStyle) {
+  const body = document.body;
+  const key = 'liike:rail:' + new URL('.', location.href).pathname + ':' + body.dataset.userId;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch (_) {}
+  let icons = saved.icons === true;
+  let collapsed = saved.collapsed === true;
+  const apply = () => {
+    body.classList.toggle('rail-icons', icons);
+    body.classList.toggle('rail-collapsed', collapsed);
+    railHandle.setAttribute('aria-expanded', String(!collapsed));
+    railHandle.title = collapsed ? railHandle.dataset.showLabel : railHandle.dataset.hideLabel;
+    railHandle.setAttribute('aria-label', railHandle.title);
+    railStyle.title = icons ? railStyle.dataset.textLabel : railStyle.dataset.iconsLabel;
+    railStyle.setAttribute('aria-label', railStyle.title);
+    railStyle.setAttribute('aria-pressed', String(icons));
+  };
+  const save = () => {
+    apply();
+    try { localStorage.setItem(key, JSON.stringify({icons, collapsed})); } catch (_) {}
+    document.dispatchEvent(new Event('workspace-layout'));
+  };
+  apply();
+  railHandle.hidden = railStyle.hidden = false;
+  railHandle.addEventListener('click', () => { collapsed = !collapsed; save(); });
+  railStyle.addEventListener('click', () => { icons = !icons; save(); });
+}
+
 const headerActions = document.querySelector('.topbar .header-actions');
 const pageActions = document.querySelector('[data-page-actions]');
 if (headerActions && pageActions) {
   const menu = pageActions.querySelector('.dropdown-menu');
   const toggle = pageActions.querySelector('[data-bs-toggle="dropdown"]');
   const desktop = matchMedia('(min-width:851px)');
+  const items = [...menu.children];
+  for (const item of items) {
+    const action = item.querySelector('.dropdown-item');
+    action.title = action.textContent.trim();
+    action.setAttribute('aria-label', action.title);
+  }
   const placeActions = () => {
-    if (desktop.matches) {
-      const hadFocus = pageActions.contains(document.activeElement);
-      window.bootstrap?.Dropdown.getInstance(toggle)?.hide();
-      headerActions.append(...menu.children);
-      headerActions.hidden = false;
-      pageActions.hidden = true;
-      if (hadFocus) headerActions.querySelector('button,a')?.focus();
-    } else {
-      const hadFocus = headerActions.contains(document.activeElement);
-      menu.append(...headerActions.children);
-      headerActions.hidden = true;
-      pageActions.hidden = false;
-      if (hadFocus) toggle.focus();
+    const focused = document.activeElement;
+    const wasInActions = pageActions.contains(focused) || headerActions.contains(focused);
+    window.bootstrap?.Dropdown.getInstance(toggle)?.hide();
+    for (const item of items) {
+      const creation = item.querySelector('[data-bs-target="#pathway-create-modal"],[data-bs-target="#pathway-import-modal"]');
+      const useHeader = desktop.matches && !(creation && document.body.classList.contains('rail-icons'));
+      (useHeader ? headerActions : menu).append(item);
     }
+    headerActions.hidden = !headerActions.childElementCount;
+    pageActions.hidden = !menu.childElementCount;
+    if (wasInActions) (headerActions.contains(focused) ? focused : pageActions.hidden ? headerActions.querySelector('button,a') : toggle)?.focus();
   };
   placeActions();
   desktop.addEventListener('change', placeActions);
+  document.addEventListener('workspace-layout', placeActions);
+
+  const openAddPanel = hash => {
+    if (!['#pathway-add-page', '#pathway-add-group'].includes(hash)) return;
+    const panel = document.getElementById(hash.slice(1));
+    if (!panel) return;
+    panel.open = true;
+    panel.querySelector('summary').focus({preventScroll:true});
+    panel.scrollIntoView({block:'start'});
+  };
+  document.addEventListener('click', event => {
+    const link = event.target.closest('a[href^="#pathway-add-"]');
+    if (link) openAddPanel(link.hash);
+  });
+  if (location.hash) openAddPanel(location.hash);
 }
 
 const courseMenu = document.querySelector('.course-picker-menu');

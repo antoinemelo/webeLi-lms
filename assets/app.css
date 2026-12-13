@@ -88,7 +88,6 @@ button,a,summary{touch-action:manipulation}
 .teacher-preview-hero>div{width:100%;min-width:0}
 .edit-lock-status{display:inline-block;color:var(--green);font-size:.7rem;font-weight:700}
 .edit-lock-status.blocked{color:var(--red)}
-.course-dot{width:.58rem;height:.58rem;border-radius:50%;background:var(--course)}
 .pathway-changes{margin:1.5rem 0 2rem;padding:1.15rem 1.25rem;border:1px solid #cfc9f5;border-radius:var(--radius);background:linear-gradient(145deg,#fff 55%,var(--purple-soft));box-shadow:0 8px 24px rgb(60 48 150 / 7%)}
 .pathway-changes header{display:flex;align-items:center;gap:.8rem}.pathway-changes header>i{display:grid;width:2.5rem;height:2.5rem;flex:0 0 auto;place-items:center;border-radius:.8rem;background:var(--purple);color:#fff;font-size:1.15rem}.pathway-changes .eyebrow{margin:0}.pathway-changes>p{margin:.8rem 0;color:var(--muted)}.pathway-change-list+p{margin-top:1.2rem}
 .pathway-change-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:.55rem}.pathway-change-list a{display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;align-items:center;padding:.75rem .85rem;border:1px solid var(--line);border-radius:.8rem;background:#fff}.pathway-change-list a:hover{border-color:#bcb3f5;color:var(--purple)}.pathway-change-list span{grid-column:1;color:var(--purple);font-size:.68rem;font-weight:800;text-transform:uppercase}.pathway-change-list b{grid-column:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pathway-change-list i{grid-column:2;grid-row:1 / 3}
@@ -437,7 +436,7 @@ button,a,summary{touch-action:manipulation}
 .copy-field{display:flex;gap:.45rem}.copy-field input{min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.copy-field button{display:inline-flex;flex:none;align-items:center;gap:.4rem}
 .course-invitation{border-color:#cbc4fb;background:linear-gradient(145deg,#fff 55%,var(--purple-soft))}
 .join-course-card{max-width:46rem;padding:clamp(1.2rem,4vw,2.2rem)}
-.join-course-summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem;margin-bottom:1.25rem}.join-course-summary .course-dot{width:1rem;height:1rem}.join-course-summary h2,.join-course-summary p{margin-bottom:.15rem}.join-course-summary > strong{padding:.45rem .65rem;border-radius:.7rem;background:var(--purple-soft);color:var(--purple);letter-spacing:.08em}
+.join-course-summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:1rem;margin-bottom:1.25rem}.join-course-summary h2,.join-course-summary p{margin-bottom:.15rem}.join-course-summary > strong{padding:.45rem .65rem;border-radius:.7rem;background:var(--purple-soft);color:var(--purple);letter-spacing:.08em}
 .bulk-enroll{margin-top:.8rem}
 .bulk-list{max-height:17rem;overflow:auto;margin-bottom:.8rem;border:1px solid var(--line);border-radius:.75rem}
 .bulk-list label{display:grid;grid-template-columns:auto auto 1fr;gap:.5rem;align-items:center;padding:.55rem;border-bottom:1px solid var(--line);cursor:pointer}
@@ -980,7 +979,9 @@ h1{font-size:2.25rem}
 /* Shared learner heading and course actions. */
 .student-page-heading{max-width:none;margin-bottom:1.8rem}
 .student-course-eyebrow{display:flex;align-items:center;gap:.5rem;overflow-wrap:anywhere}
-.student-only-course{display:block;margin-top:.15rem;color:var(--ink);font-size:.88rem;letter-spacing:normal;text-transform:none}
+.student-only-course-line{display:flex;align-items:center;gap:.35rem;margin-top:.15rem}
+.student-only-course-line .course-glyph{font-size:1.05rem}
+.student-only-course{color:var(--ink);font-size:.88rem;letter-spacing:normal;text-transform:none}
 .student-page-heading .acquis-heading-actions{align-items:flex-start}
 .student-page-heading>.student-heading-description{max-width:46rem;margin:.7rem 0 0;color:var(--muted);font-size:1.05rem}
 .student-mode .next-step{margin-bottom:2rem}
@@ -1053,6 +1054,33 @@ h1{font-size:2.25rem}
 
 /* The same destinations remain within reach of a thumb or alongside the workspace. */
 .workspace-rail { display: none; }
+.rail-handle,.rail-style { display: none; }
+@font-face {
+  font-family: Phosphor;
+  src: url('vendor/phosphor/Phosphor.woff2') format('woff2');
+  font-display: block;
+}
+.course-glyph { font: normal 1.35rem/1 Phosphor; display: inline-block; }
+.course-icon { display: inline-flex; flex: none; align-items: center; justify-content: center; color: var(--course,var(--purple)); }
+.course-icon-field { display: grid; gap: .35rem; min-width: 0; }
+.course-icon-field > label { font-weight: 650; }
+.course-icon-current { display: flex; align-items: center; gap: .65rem; }
+.course-icon-current select { min-width: 0; }
+.course-icon-current [data-icon-preview] { display: grid; place-items: center; min-width: 2.75rem; }
+.course-icon-current .course-glyph { font-size: 1.85rem; }
+.course-icon-field details summary { cursor: pointer; color: var(--purple); padding-block: .5rem; }
+.icon-results { display: grid; grid-template-columns: repeat(auto-fill,minmax(2.75rem,1fr)); gap: .25rem; }
+.icon-results button,.icon-paging button { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; background: #fff; color: var(--ink); }
+.icon-results button:is(:hover,[aria-pressed=true]) { color: var(--purple); background: var(--purple-soft); border-color: var(--purple); }
+.icon-paging { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .4rem; }
+.icon-paging button { min-width: 2.75rem; }
+.icon-paging button:disabled { opacity: .4; }
+#pathway-identity-modal .modal-content > form { display: flex; flex-direction: column; min-height: 0; }
+.pathway-add { scroll-margin-top: 6rem; }
+.pathway-add > summary { display: flex; align-items: center; gap: .65rem; list-style: none; }
+.pathway-add > summary::-webkit-details-marker { display: none; }
+.pathway-add > summary::before { content: ''; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.pathway-add[open] > summary::before { transform: rotate(45deg); }
 @media (min-width: 851px) {
   body:is(.teacher-mode,.student-mode) { --rail-width: clamp(11.5rem, 16vw, 13.25rem); }
   .workspace-rail {
@@ -1071,9 +1099,8 @@ h1{font-size:2.25rem}
   }
   .workspace-rail .active i { color: #5b46ba; }
   .workspace-rail ~ .app-shell {
-    width: min(1200px, calc(100% - var(--rail-width)));
-    margin-left: calc(var(--rail-width) + max(0px, (100% - var(--rail-width) - 1200px) / 2));
-    margin-right: 0; padding-inline: clamp(1rem, 2.6vw, 2.5rem);
+    width: calc(100% - var(--rail-width)); max-width: none;
+    margin-left: var(--rail-width); margin-right: 0; padding-inline: clamp(1.65rem, 2vw, 2.25rem);
   }
   .student-mode .topbar { flex-wrap: nowrap; }
   .topbar .course-switch {
@@ -1081,7 +1108,6 @@ h1{font-size:2.25rem}
   }
   .topbar .course-switch .course-tab { width: auto; max-width: 12rem; }
   .topbar .course-tab-link { min-height: 44px; }
-  .topbar .course-tab .course-dot { flex-shrink: 0; }
   .topbar .course-switch-more { position: static; }
   .topbar .course-switch-more > summary { width: 2.75rem; height: 2.75rem; }
   .topbar .course-switch-menu { top: 100%; width: min(19rem, 100%); max-height: 60vh; overflow-y: auto; }
@@ -1100,7 +1126,7 @@ h1{font-size:2.25rem}
     color: var(--ink); font-size: .84rem; font-weight: 650; line-height: 1.2;
     white-space: normal; overflow-wrap: anywhere;
   }
-  .header-actions .dropdown-item i { color: var(--purple); font-size: 1.1rem; line-height: 1; }
+  .header-actions .dropdown-item i { color: var(--purple); font-size: 1.25rem; line-height: 1; }
   .header-actions .dropdown-item:is(:hover,:focus-visible) { background: var(--purple-soft); }
   .header-actions .dropdown-item:focus-visible { outline: 2px solid var(--purple); outline-offset: -2px; }
   .header-actions:not([hidden]) ~ .profile-menu .profile-name {
@@ -1122,7 +1148,7 @@ h1{font-size:2.25rem}
 .course-picker { min-width: 0; min-height: 0; }
 .course-picker .course-tabs { flex-wrap: nowrap; min-width: 0; margin: 0; padding: 0; gap: .3rem; }
 .course-picker .course-tabs :is(a,summary) {
-  grid-template-columns: .5rem minmax(0,1fr); column-gap: .5rem; row-gap: .1rem;
+  grid-template-columns: 1.4rem minmax(0,1fr); column-gap: .5rem; row-gap: .1rem;
   min-width: 0; min-height: 2.75rem; padding: .4rem .55rem; align-content: center;
   font-size: .85rem; line-height: 1.2; color: var(--ink); border: 1px solid transparent; border-radius: .65rem;
 }
@@ -1158,6 +1184,36 @@ h1{font-size:2.25rem}
   .course-tabs:has(.course-picker-menu:not([open])) > a.active { display: none; }
   .course-picker-options a + a { margin-top: .15rem; }
 }
+@media screen and (min-width:851px) {
+  body.rail-icons { --rail-width: 4.25rem; }
+  body.rail-collapsed { --rail-width: 0px; }
+  .rail-collapsed .workspace-rail { display: none; }
+  .rail-style:not([hidden]),.rail-handle:not([hidden]) {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    color: var(--muted); background: white; border: 1px solid var(--line);
+  }
+  .rail-style { gap: .55rem; align-self: flex-start; min-width: 2.75rem; min-height: 2.75rem; padding: .4rem .65rem; border-radius: .65rem; }
+  .rail-style i { font-size: 1.2rem; }
+  .rail-style-label { font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+  .rail-text-symbol { display: none; }
+  .rail-handle { position: fixed; left: var(--rail-width); top: 50%; z-index: 1011; width: 1.5rem; height: 3.15rem; padding: 0; border-radius: 0 .7rem .7rem 0; }
+  .rail-collapsed .rail-handle i { transform: rotate(180deg); }
+  :is(.rail-style,.rail-handle):is(:hover,:focus-visible) { color: var(--purple); background: var(--purple-soft); }
+  .rail-icons .workspace-rail { padding-inline: .5rem; align-items: stretch; }
+  .rail-icons .rail-style { align-self: center; }
+  .rail-icons .rail-text-symbol { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1.6px solid currentColor; border-radius: 50%; font-weight: 650; line-height: 1; }
+  .rail-icons :is(.brand-name,.profile-name,.rail-style-label,.rail-style .bi-image,.workspace-rail .course-picker-title,.workspace-rail .course-tab-meta,.header-actions .dropdown-item > span,.course-tab-link > span:last-child) { display: none; }
+  .rail-icons .workspace-rail .nav-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .rail-icons .workspace-rail .nav-link { position: relative; justify-content: center; gap: 0; padding-inline: 0; }
+  .rail-icons .workspace-rail .reward-nav-label { position: absolute; top: .05rem; right: 0; }
+  .rail-icons .workspace-rail .reward-nav-score { inset: 0 0 auto auto; min-width: 1.25rem; height: 1.25rem; padding: 0 .2rem; font-size: .65rem; }
+  .rail-icons .course-picker .course-tabs :is(a,summary) { display: grid; grid-template-columns: 1fr; place-items: center; padding-inline: 0; }
+  .rail-icons .course-picker .course-picker-menu[open] > summary,
+  .rail-icons .course-tabs:has(.course-picker-menu:not([open])) > a.active { display: none; }
+  .rail-icons .header-actions .dropdown-item,.rail-icons .topbar .course-tab-link { width: 2.75rem; min-height: 2.75rem; padding: .45rem; justify-content: center; }
+  .rail-icons .header-actions .dropdown-item i,.rail-icons .workspace-rail .nav-link i { font-size: 1.35rem; }
+  .rail-icons .topbar .course-switch-menu { width: min(19rem,calc(100vw - 6rem)); right: auto; left: 0; }
+}
 @media (max-width:850px) {
   .student-mobile-courses { display: flex; align-items: center; }
   .student-mobile-courses .course-picker { flex: 1; }
@@ -1179,6 +1235,7 @@ h1{font-size:2.25rem}
   .course-picker-menu summary .course-picker-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .course-picker .course-tab-meta { justify-content: flex-start; gap: .25rem; }
   .with-course-picker ~ main :is(.pathway-row,.pathway-group,.timeline-entry,.teacher-calendar,.announcement-list article) { scroll-margin-top: calc(9rem + env(safe-area-inset-top)); }
+  .with-course-picker ~ main .pathway-add { scroll-margin-top: 9rem; }
 }
 @media (max-width:850px) and (display-mode:standalone) {
   .workspace-rail.with-course-picker { top: calc(3.9rem + env(safe-area-inset-top)); }

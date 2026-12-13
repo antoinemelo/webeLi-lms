@@ -3,6 +3,7 @@
 declare(strict_types=1);
 require_once __DIR__.'/PathwayEvent.php';
 require_once __DIR__.'/ContentBlock.php';
+require_once __DIR__.'/CourseIcons.php';
 
 final class TransferException extends RuntimeException {}
 
@@ -123,7 +124,7 @@ function export_course_document(PDO $pdo, int $courseId, int $teacherId, bool $i
         $options=['skills'=>$skills->fetchAll(PDO::FETCH_ASSOC),'rewards'=>$rewards->fetchAll(PDO::FETCH_ASSOC)];
     }
     return ['format'=>'liike.pathway','version'=>1,'exported_at'=>gmdate(DATE_ATOM),'includes_options'=>$includeOptions,'course'=>[
-        'reference'=>$course['reference'],'title'=>$course['title'],'code'=>$course['code'],'description'=>$course['description'],'accent'=>$course['accent'],
+        'reference'=>$course['reference'],'title'=>$course['title'],'code'=>$course['code'],'description'=>$course['description'],'accent'=>$course['accent'],'icon'=>$course['icon'],
     ],'groups'=>array_map(static fn(array $group):array=>['key'=>(string)$group['id'],'title'=>$group['title'],'position'=>(int)$group['position'],'is_visible'=>(bool)$group['is_visible']],pathway_groups($pdo,$courseId)),'items'=>$items,'options'=>$options];
 }
 
@@ -131,6 +132,8 @@ function import_course_document(PDO $pdo, array $document, int $teacherId, strin
 {
     transfer_document($document,'liike.pathway');$course=$document['course']??null;$items=$document['items']??null;
     if(!is_array($course)||!is_array($items)||count($items)>500)throw new TransferException('Le parcours ou ses étapes sont invalides.');
+    $icon=$course['icon']??null;
+    if($icon!==null && $icon!=='' && (!is_string($icon)||!isset(course_icon_catalog()[$icon])))throw new TransferException('Choisissez une icône du catalogue.');
     $reference=trim((string)($course['reference']??''));$title=trim((string)($course['title']??''));if($reference===''||$title==='')throw new TransferException('La référence et le titre du parcours sont requis.');
     $groups=$document['groups']??[];$groupDefinitions=[];
     if(!is_array($groups)||count($groups)>500)throw new TransferException('Les regroupements du parcours sont invalides.');
@@ -173,11 +176,11 @@ function import_course_document(PDO $pdo, array $document, int $teacherId, strin
             $pdo->prepare('DELETE FROM pathway_groups WHERE course_id=?')->execute([$courseId]);
             $pdo->prepare('DELETE FROM course_skills WHERE course_id=?')->execute([$courseId]);
             $pdo->prepare('DELETE FROM reward_types WHERE course_id=?')->execute([$courseId]);
-            $pdo->prepare('UPDATE courses SET title=?,description=?,accent=?,archived=0 WHERE id=?')->execute([$title,(string)($course['description']??''),trim((string)($course['accent']??''))?:'#6d5dfc',$courseId]);
+            $pdo->prepare('UPDATE courses SET title=?,description=?,accent=?,icon=COALESCE(?,icon),archived=0 WHERE id=?')->execute([$title,(string)($course['description']??''),trim((string)($course['accent']??''))?:'#6d5dfc',$icon,$courseId]);
         }else{
             $newReference=$overwrite?$reference:new_entity_reference('COURSE');$sourceCode=trim((string)($course['code']??'COURS'));
             $newCode=unique_course_code($pdo,$sourceCode);$importTitle=$overwrite?$title:$title.' · import';
-            $pdo->prepare('INSERT INTO courses(reference,title,code,description,teacher_id,accent,archived) VALUES(?,?,?,?,?,?,0)')->execute([$newReference,$importTitle,$newCode,(string)($course['description']??''),$teacherId,trim((string)($course['accent']??''))?:'#6d5dfc']);
+            $pdo->prepare('INSERT INTO courses(reference,title,code,description,teacher_id,accent,icon,archived) VALUES(?,?,?,?,?,?,?,0)')->execute([$newReference,$importTitle,$newCode,(string)($course['description']??''),$teacherId,trim((string)($course['accent']??''))?:'#6d5dfc',$icon??'']);
             $courseId=(int)$pdo->lastInsertId();
         }
         $groupMap=[];$insertGroup=$pdo->prepare('INSERT INTO pathway_groups(course_id,title,position,is_visible) VALUES(?,?,?,?)');

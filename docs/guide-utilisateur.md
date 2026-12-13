@@ -107,6 +107,8 @@ La carte entière est cliquable. Sa zone violette occupe toute sa largeur et aff
 
 Lorsqu’une étape visible a été ajoutée, déplacée ou modifiée, lorsqu’un type d’acquis a changé à la suite d’une confirmation ou d’une notation enseignante, ou lorsqu’un encouragement a été attribué depuis la connexion précédente, un encadré **Depuis la dernière visite** apparaît avec des liens directs vers les éléments concernés. Les ajouts, les mises à jour, les types d’acquis concernés (compétences, objectifs ou évaluations) et les encouragements y sont distingués, sans révéler le détail des acquis modifiés. L’encadré est propre à chaque apprenant et à chaque parcours, et reste visible pendant toute la session. À la connexion suivante, le repère est réinitialisé : seul l’intervalle entre les deux dernières connexions est conservé, sans journal durable des changements. Aucune liste n’est affichée lors de la toute première connexion.
 
+Sur ordinateur, le bouton **ICÔNES** affiche les pictogrammes seuls. Le **T** cerclé rétablit les libellés. La poignée sur le bord du volet permet de le masquer ou de le rouvrir. Le navigateur mémorise ce choix pour votre compte.
+
 Sur ordinateur, l’en-tête affiche les quatre parcours les plus récemment consultés. Le menu **⋮** donne accès aux suivants. Sur téléphone, touchez le nom du parcours actif sous le logo pour déplier la liste verticale. Si vous suivez un seul parcours, son nom apparaît directement sous **Mon évolution** dans Parcours et Encouragements, et sous **Mes évaluations** dans Acquis.
 
 ### Réaliser une étape
@@ -186,7 +188,7 @@ Dans cette liste, ouvrir un apprenant. La dernière visite connue apparaît à d
 
 Le navigateur enregistre l’ouverture immédiatement, puis actualise le temps actif toutes les 60 secondes et à la fermeture ou au masquage de l’onglet. Les données de plus d’un mois sont automatiquement supprimées.
 
-Le logo **liike** ouvre le tableau de bord du parcours actif. Sur ordinateur, les parcours figurent dans le menu de gauche. Sur téléphone, le parcours actif reste visible sous le logo. Touchez son nom ou son chevron pour déplier la liste verticale, puis touchez le parcours voulu. Un second appui sur le chevron replie la liste. Ce sélecteur est aussi disponible dans la gestion du parcours et dans l’aperçu apprenant.
+Le logo **liike** ouvre le tableau de bord du parcours actif. Sur ordinateur, les parcours figurent dans le volet de gauche. **ICÔNES** réduit le volet aux pictogrammes, le **T** cerclé rétablit le texte et le chevron sur le bord masque ou rouvre le volet. Sur téléphone, le parcours actif reste visible sous le logo. Touchez son nom ou son chevron pour déplier la liste verticale, puis touchez le parcours voulu. Un second appui sur le chevron replie la liste. Ce sélecteur est aussi disponible dans la gestion du parcours et dans l’aperçu apprenant.
 
 Sous le titre du tableau de bord, le **Calendrier des échéances** rassemble les dates limites de tous les parcours actifs dont vous faites partie de l’équipe enseignante, quel que soit le cours sélectionné. La vue **Jour** est sélectionnée par défaut et affiche uniquement les échéances du jour choisi. Les boutons **Jour**, **Semaine** et **Mois**, les flèches et **Aujourd’hui** permettent de naviguer. Les entrées indiquent leur parcours et ouvrent l’étape. Les titres sont limités à 40 caractères, points de suspension compris, avec le titre complet au survol. Chaque journée s’agrandit selon le nombre de tuiles, sans défilement interne ; les étapes masquées restent accessibles en édition pour l’enseignant. Les parcours archivés ne figurent pas dans ce calendrier. Sur mobile, la période est présentée en liste chronologique des jours ayant des échéances. Les dates d’événements sans échéance ne sont pas ajoutées automatiquement.
 
@@ -486,7 +488,7 @@ L’organisation complète du parcours n’est jamais proposée dans la navigati
 
 Dans le menu **⋮** d’une étape, choisissez **Mettre à la une** pour l’épingler dans le parcours. Épingler une deuxième étape remplace la première. **Retirer de la une** enlève la mise en avant. Chaque apprenant voit l’activité épinglée tant qu’il y a accès et jusqu’à sa réalisation ou sa confirmation par l’enseignant.
 
-Sous **＋ Ajouter une page au parcours**, **＋ Ajouter un regroupement** crée un groupe avec un titre (120 caractères maximum). Les regroupements sont facultatifs : un parcours peut conserver toutes ses étapes sans groupe, ou mélanger groupes et étapes libres.
+Dans **Parcours**, les raccourcis **Ajouter une page** et **Ajouter un regroupement** ouvrent les formulaires correspondants. Leur chevron permet de les replier. Le titre d’un regroupement peut compter jusqu’à 120 caractères. Les regroupements sont facultatifs : un parcours peut conserver toutes ses étapes sans groupe, ou mélanger groupes et étapes libres.
 
 Glisser une étape par son numéro vers le titre ou la zone vide d’un regroupement l’ajoute à la fin de ce groupe, même s’il est replié. Un dépôt sur une étape place l’étape déplacée avant ou après celle-ci, dans le même regroupement. La zone **Sans regroupement**, visible pendant le déplacement, permet de sortir une étape de son groupe. Le menu à trois points propose également **Regroupement**, puis **Déplacer**, utilisable au clavier.
 
@@ -522,7 +524,7 @@ L’icône de chapeau ouvre **Aperçu apprenant** (`?view=teacher-preview`). Les
 
 #### Importer et exporter un parcours
 
-Dans **Parcours**, la barre du haut sur ordinateur et le menu **⋮** du titre sur téléphone proposent **Importer un parcours** et **Nouveau parcours**. Le menu du parcours sélectionné regroupe notamment l’export, l’archivage, la modification du nom et du code, la duplication et la gestion de l’équipe enseignante. Chaque action s’ouvre dans une fenêtre dédiée. L’import/export produit un JSON versionné. L’export peut inclure ou omettre les compétences et types de rewards ; les objectifs proviennent des pages. Il contient les étapes et les références stables des pages, mais jamais les pages elles-mêmes.
+Dans **Parcours**, la barre du haut sur ordinateur et le menu **⋮** du titre sur téléphone proposent **Importer un parcours** et **Nouveau parcours**. En mode icônes, ces deux actions se trouvent dans le menu **⋮** du titre. Dans **Paramètres du parcours**, le créateur peut choisir une icône Phosphor parmi les suggestions ou rechercher dans le catalogue complet. Le choix **Automatique** rétablit le pictogramme attribué au parcours. Le menu du parcours sélectionné regroupe notamment l’export, l’archivage, la modification du nom et du code, la duplication et la gestion de l’équipe enseignante. Chaque action s’ouvre dans une fenêtre dédiée. L’import/export produit un JSON versionné. L’export peut inclure ou omettre les compétences et types de rewards ; les objectifs proviennent des pages. Il contient les étapes et les références stables des pages, mais jamais les pages elles-mêmes.
 
 À l’import :
 

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__.'/CourseIcons.php';
 
 /** Course ordering is navigation metadata, never a reason to block opening a page. */
 function record_course_access(PDO $pdo,int $userId,array $course,array $courses,int $accessedAt): void
@@ -242,9 +243,10 @@ function unique_course_code(PDO $pdo, string $sourceCode): string
 /**
  * @return 'updated'|'invalid'|'duplicate'|'forbidden'
  */
-function update_course_identity(PDO $pdo, int $courseId, int $teacherId, string $title, string $code, string $description): string
+function update_course_identity(PDO $pdo, int $courseId, int $teacherId, string $title, string $code, string $description, ?string $icon=null): string
 {
     if(!teacher_owns_course($pdo,$courseId,$teacherId))return 'forbidden';
+    if($icon!==null && $icon!=='' && !isset(course_icon_catalog()[$icon]))return 'invalid-icon';
     $title=trim($title);
     $code=strtoupper(trim($code));
     $description=trim($description);
@@ -252,8 +254,8 @@ function update_course_identity(PDO $pdo, int $courseId, int $teacherId, string 
     $duplicate=$pdo->prepare('SELECT 1 FROM courses WHERE lower(code)=lower(?) AND id<>?');
     $duplicate->execute([$code,$courseId]);
     if($duplicate->fetchColumn())return 'duplicate';
-    $update=$pdo->prepare('UPDATE courses SET title=?,code=?,description=? WHERE id=? AND teacher_id=?');
-    $update->execute([$title,$code,$description,$courseId,$teacherId]);
+    $update=$pdo->prepare('UPDATE courses SET title=?,code=?,description=?,icon=COALESCE(?,icon) WHERE id=? AND teacher_id=?');
+    $update->execute([$title,$code,$description,$icon,$courseId,$teacherId]);
     return 'updated';
 }
 
@@ -469,8 +471,8 @@ function copy_course(PDO $pdo, int $sourceId, int $teacherId, string $title, boo
     $pdo->beginTransaction();
     try {
         $code = unique_course_code($pdo, (string)$source['code']);
-        $pdo->prepare('INSERT INTO courses(reference,title,code,description,teacher_id,accent,archived) VALUES(?,?,?,?,?,?,0)')
-            ->execute([new_entity_reference('COURSE'),trim($title),$code,$source['description'],$teacherId,$source['accent']]);
+        $pdo->prepare('INSERT INTO courses(reference,title,code,description,teacher_id,accent,icon,archived) VALUES(?,?,?,?,?,?,?,0)')
+            ->execute([new_entity_reference('COURSE'),trim($title),$code,$source['description'],$teacherId,$source['accent'],$source['icon']]);
         $newCourseId = (int)$pdo->lastInsertId();
 
         $skillMap = [];

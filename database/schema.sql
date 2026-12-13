@@ -557,7 +557,7 @@ CREATE TABLE IF NOT EXISTS qcm_class_votes (
     PRIMARY KEY(session_id,student_id,question_index)
 );
 
-PRAGMA user_version = 44;
+PRAGMA user_version = 45;
 
 CREATE TABLE pwa_logins (
     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -723,3 +723,5 @@ CREATE TABLE pathway_item_teachers (
 
 -- Optional step highlighted by the teaching team.
 ALTER TABLE courses ADD COLUMN featured_item_id INTEGER REFERENCES pathway_items(id) ON DELETE SET NULL;
+
+ALTER TABLE courses ADD COLUMN icon TEXT NOT NULL DEFAULT '';

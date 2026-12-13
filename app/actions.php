@@ -1138,8 +1138,9 @@ function handle_action(string $action): never
 
     if($action==='update_course_identity'&&$user['role']==='teacher'){
         $courseId=(int)($_POST['course_id']??0);
-        $result=update_course_identity(db(),$courseId,(int)$user['id'],(string)($_POST['title']??''),(string)($_POST['code']??''),(string)($_POST['description']??''));
+        $result=update_course_identity(db(),$courseId,(int)$user['id'],(string)($_POST['title']??''),(string)($_POST['code']??''),(string)($_POST['description']??''),isset($_POST['icon'])?(string)$_POST['icon']:null);
         if($result==='updated'){run('UPDATE courses SET messaging_enabled=? WHERE id=? AND teacher_id=?',[isset($_POST['messaging_enabled'])?1:0,$courseId,$user['id']]);flash('Informations du parcours mises à jour.');}
+        elseif($result==='invalid-icon')flash('Choisissez une icône du catalogue.','error');
         elseif($result==='duplicate')flash('Ce code de parcours est déjà utilisé. Choisissez-en un autre.','error');
         elseif($result==='invalid')flash('Le nom est requis, la description est limitée à 2000 caractères et le code doit contenir 3 à 40 caractères valides.','error');
         else flash('Seul le créateur du parcours peut modifier ses informations.','error');
